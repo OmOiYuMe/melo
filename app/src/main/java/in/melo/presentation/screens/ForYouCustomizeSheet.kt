@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.presentation.components.meloPageGlass
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -359,28 +360,29 @@ private fun ToggleButton(color: Color, label: String, plus: Boolean, onClick: ()
  */
 @Composable
 internal fun ForYouCustomizePill(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val ground = rememberLayerBackdrop()
     val dent = rememberPressDent()
     val label = stringResource(R.string.for_you_edit_button)
     val description = stringResource(R.string.for_you_customize)
-    val ink = MaterialTheme.colorScheme.onSurface
     Box(modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.matchParentSize().layerBackdrop(ground))
-        Row(
-            Modifier
-                .height(48.dp)
-                .pressSink(dent)
-                .meloGlass(CircleShape, backdrop = ground)
-                .pressShade(dent)
-                .clickable(interactionSource = dent.interactions, indication = null, role = Role.Button, onClick = onClick)
-                .semantics(mergeDescendants = true) { contentDescription = description }
-                .padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(MeloIcons.Tune, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+        // The same chrome as the actions capsule in the top bar, so the two read as one family.
+        `in`.melo.sharedui.theme.PageChromeTheme {
+            val ink = MaterialTheme.colorScheme.onSurface
+            Row(
+                Modifier
+                    .height(48.dp)
+                    .pressSink(dent)
+                    .meloPageGlass(CircleShape)
+                    .pressShade(dent)
+                    .clickable(interactionSource = dent.interactions, indication = null, role = Role.Button, onClick = onClick)
+                    .semantics(mergeDescendants = true) { contentDescription = description }
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(MeloIcons.Tune, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+            }
         }
     }
 }

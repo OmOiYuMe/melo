@@ -46,6 +46,7 @@ data class YouTubeRelations(val album: Music?, val artists: List<Music>)
 object YouTubePages {
     private val relations = ConcurrentHashMap<String, YouTubeRelations>()
     private val artistSearchCache = ConcurrentHashMap<String, Music>()
+    private val artistPictures = ConcurrentHashMap<String, String>()
 
     /** Kept from each search or browse row, so a track menu can open its album or artist at once. */
     internal fun remember(videoId: String, value: YouTubeRelations) {
@@ -301,6 +302,19 @@ object YouTubePages {
         return followers to audience
     }
 
+    /** The picture of an artist channel, from its page header alone; kept for the session. */
+    internal fun artistPicture(browseId: String): String? {
+        artistPictures[browseId]?.let { return it }
+        val response = YouTubeMusic.browseRequest("browse", JSONObject().put("browseId", browseId))
+        var hero: JSONObject? = null
+        walkJson(response) { node ->
+            if (hero == null) hero = node.optJSONObject("musicImmersiveHeaderRenderer")
+                ?: node.optJSONObject("musicVisualHeaderRenderer")
+        }
+        val head = hero ?: responsiveHeader(response) ?: return null
+        return thumbnail(head)?.also { artistPictures[browseId] = it }
+    }
+
     /** Resolves a local Replay artist name to the matching YouTube artist channel, when available. */
     internal fun searchArtist(name: String): Music? {
         val key = artistKey(name)
@@ -437,12 +451,18 @@ object YouTubePages {
         val artist = Music(YTM_ARTIST_PREFIX + browseId, name, "Artist", MusicKind.Artist, imageUrl = picture, note = description)
         var songs = emptyList<Music>()
         val plays = HashMap<String, Long>()
+        var allSongsPage: String? = null
         val albums = ArrayList<Music>()
         val singles = ArrayList<Music>()
         val similar = ArrayList<Music>()
         walkJson(response) { node ->
             node.optJSONObject("musicShelfRenderer")?.let { shelf ->
                 if (songs.isNotEmpty()) return@let
+                // The shelf shows a handful of songs; its title and "See all" lead to the full list.
+                allSongsPage = shelf.optJSONObject("bottomEndpoint")?.optJSONObject("browseEndpoint")?.optString("browseId")
+                    ?.takeIf(String::isNotBlank)
+                    ?: shelf.optJSONObject("title")?.optJSONArray("runs")?.optJSONObject(0)?.optJSONObject("navigationEndpoint")
+                        ?.optJSONObject("browseEndpoint")?.optString("browseId")?.takeIf(String::isNotBlank)
                 val rows = shelf.optJSONArray("contents") ?: return@let
                 songs = (0 until rows.length()).mapNotNull { index ->
                     val row = rows.optJSONObject(index)?.optJSONObject("musicResponsiveListItemRenderer") ?: return@mapNotNull null
@@ -462,6 +482,10 @@ object YouTubePages {
                     }
                 }
             }
+        }
+        allSongsPage?.let { page ->
+            val every = runCatching { YouTubeMusic.artistSongs(page) }.getOrDefault(emptyList())
+            if (every.size > songs.size) songs = (songs + every).distinctBy(Music::id)
         }
         val releases = (albums + singles).distinctBy(Music::id)
         // Smaller artists have no Songs shelf, only releases: their tracks come from those, albums first.

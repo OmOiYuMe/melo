@@ -454,6 +454,7 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                             isRefreshing = (library.loading || youTubeLoading) && content != null,
                             onRefresh = model::refreshLibrary,
                             modifier = Modifier.fillMaxSize(),
+                            indicatorTop = inner.calculateTopPadding(),
                         ) {
                             if (section == null) {
                                 LibraryLanding(

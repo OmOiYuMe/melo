@@ -520,21 +520,74 @@ fun MeloPullToRefreshBox(
         indicator = {
             val shown = if (isRefreshing) 1f else state.distanceFraction.coerceIn(0f, 1f)
             if (shown > 0f) {
-                MeloSpinner(
-                    Modifier
+                MeloRefreshIndicator(
+                    refreshing = isRefreshing,
+                    pull = state.distanceFraction.coerceIn(0f, 1f),
+                    modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = indicatorTop + 12.dp)
+                        .padding(top = indicatorTop + 8.dp)
                         .graphicsLayer {
                             alpha = shown
-                            translationY = (if (isRefreshing) 1f else state.distanceFraction.coerceAtMost(1.4f)) * 48.dp.toPx()
-                        }
-                        .size(28.dp),
+                            val rise = if (isRefreshing) 1f else state.distanceFraction.coerceAtMost(1.4f)
+                            translationY = rise * 36.dp.toPx()
+                            scaleX = 0.7f + 0.3f * shown
+                            scaleY = scaleX
+                        },
                 )
             }
         },
         content = content,
     )
 }
+
+/**
+ * The pull-to-refresh mark: an accent arc in a soft round chip. It draws itself as the page is
+ * pulled, then keeps turning with a fading tail while it loads.
+ */
+@Composable
+private fun MeloRefreshIndicator(refreshing: Boolean, pull: Float, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "refresh")
+    val turn by transition.animateFloat(
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "refreshTurn",
+    )
+    val accent = colors.primary
+    androidx.compose.foundation.layout.Box(
+        modifier
+            .size(40.dp)
+            .androidxShadow()
+            .clip(CircleShape)
+            .background(colors.surfaceVariant.copy(alpha = 0.92f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(22.dp)) {
+            val stroke = 2.5.dp.toPx()
+            val arcSize = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
+            val topLeft = Offset(stroke / 2f, stroke / 2f)
+            drawArc(accent.copy(alpha = 0.18f), 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
+            if (refreshing) {
+                rotate(turn) {
+                    drawArc(
+                        androidx.compose.ui.graphics.Brush.sweepGradient(
+                            0f to accent.copy(alpha = 0f), 0.75f to accent, 1f to accent,
+                            center = center,
+                        ),
+                        0f, 270f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round),
+                    )
+                }
+            } else {
+                drawArc(accent, -90f, 300f * pull, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            }
+        }
+    }
+}
+
+private fun Modifier.androidxShadow(): Modifier =
+    this.shadow(6.dp, CircleShape, clip = false)
 
 // ---------------------------------------------------------------------------------------------
 // Selection

@@ -49,6 +49,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
@@ -183,6 +184,8 @@ fun HomeGradientTopBar(
     title: String? = null,
     /** Shows Melo's M as the page title instead of [title], which is then read out by screen readers. */
     markAsTitle: Boolean = false,
+    /** Keeps Melo's M beside a written [title] (Home's own pages); other pages show it only while refreshing. */
+    markBesideTitle: Boolean = false,
     /** Drawn in the room between the title and the actions capsule (Home's mood chips in landscape). */
     centerContent: (@Composable () -> Unit)? = null,
 ) {
@@ -208,7 +211,10 @@ fun HomeGradientTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     // The title and its mark shrink into the bar together as the page scrolls.
-                    modifier = Modifier.graphicsLayer {
+                    modifier = Modifier.widthIn(
+                        max = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 222)
+                            .coerceAtLeast(120).dp,
+                    ).graphicsLayer {
                         val s = 1f - 0.22f * titleFold().coerceIn(0f, 1f)
                         scaleX = s
                         scaleY = s
@@ -231,24 +237,34 @@ fun HomeGradientTopBar(
                                     androidx.compose.animation.SizeTransform(clip = false) { _, _ -> tween(280) }
                             },
                             label = "homePageTitle",
+                            modifier = Modifier.weight(1f, fill = false),
                         ) { shown ->
                             if (shown == null) {
                                 MeloMark(refreshing, pullFraction, animateLogo, height = 38.dp, contentDescription = title)
                             } else {
+                                // A long name ("Downloaded") shrinks to fit beside the actions capsule
+                                // instead of running underneath it.
+                                var fit by remember(shown) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+                                val base = MaterialTheme.typography.headlineLarge
                                 Text(
                                     text = shown,
-                                    style = MaterialTheme.typography.headlineLarge,
+                                    style = base.copy(
+                                        fontSize = base.fontSize * fit,
+                                        lineHeight = base.lineHeight * fit,
+                                    ),
                                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                     color = colors.onSurface,
                                     maxLines = 1,
+                                    softWrap = false,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    onTextLayout = { if (it.hasVisualOverflow && fit > 0.55f) fit *= 0.93f },
                                     modifier = Modifier.semantics { heading() },
                                 )
                             }
                         }
-                        // Beside a written title, Melo's M stays small and doubles as the
-                        // pull-to-refresh indicator.
+                        // Beside a written title the M stays on Home's pages; elsewhere it only appears while refreshing.
                         androidx.compose.animation.AnimatedVisibility(
-                            visible = !markAsTitle,
+                            visible = !markAsTitle && (markBesideTitle || refreshing || pullFraction() > 0f),
                             enter = fadeIn(tween(220, delayMillis = 60)) + androidx.compose.animation.expandHorizontally(tween(280)),
                             exit = androidx.compose.animation.fadeOut(tween(160)) + androidx.compose.animation.shrinkHorizontally(tween(280)),
                         ) {

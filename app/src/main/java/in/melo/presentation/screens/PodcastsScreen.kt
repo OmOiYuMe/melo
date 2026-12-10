@@ -179,6 +179,7 @@ fun PodcastsScreen(model: MeloModel, navController: NavHostController, paddingVa
             isRefreshing = refreshing,
             onRefresh = { model.refreshPodcastFeed() },
             modifier = Modifier.fillMaxSize().background(`in`.melo.presentation.components.pageBackground()),
+            indicatorTop = innerPadding.calculateTopPadding(),
         ) {
             LazyColumn(
                 state = listState,

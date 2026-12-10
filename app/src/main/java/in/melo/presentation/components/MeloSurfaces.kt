@@ -147,13 +147,17 @@ fun MeloPageScaffold(
 fun meloPageBarColors(): TopAppBarColors =
     TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)
 
-/** The fill behind [meloBarMaterial]: lifted grey in dark, white in light, both see-through. */
+/**
+ * The fill behind [meloBarMaterial]: lifted grey in dark, white in light. See-through in Glass and
+ * Frost, where the pages are not recorded to blur; Solid, and a device without the glass, is opaque.
+ */
 @Composable
 fun barMaterialColor(): Color {
     val colors = MaterialTheme.colorScheme
-    `in`.melo.sharedui.theme.pageChromeFill()?.let { return it.copy(alpha = BarAlpha) }
-    return if (`in`.melo.ui.theme.LocalMeloDarkTheme.current) colors.surfaceContainerHigh.copy(alpha = BarAlpha)
-    else colors.surface.copy(alpha = BarAlpha)
+    val alpha = if (`in`.melo.ui.glass.controlSurfaceStyle() == `in`.melo.ui.glass.MeloSurfaceStyle.SOLID) 1f else BarAlpha
+    `in`.melo.sharedui.theme.pageChromeFill()?.let { return it.copy(alpha = alpha) }
+    return if (`in`.melo.ui.theme.LocalMeloDarkTheme.current) colors.surfaceContainerHigh.copy(alpha = alpha)
+    else colors.surface.copy(alpha = alpha)
 }
 
 private const val BarAlpha = 0.88f

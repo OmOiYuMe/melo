@@ -83,7 +83,6 @@ import coil.size.Size
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.ui.res.stringResource
 import `in`.melo.ui.theme.MeloStatusBarStyle
-import `in`.melo.utils.formatSongCount
 import androidx.navigation.NavHostController
 import `in`.melo.MeloModel
 import `in`.melo.data.Music
@@ -295,12 +294,6 @@ fun ArtistDetailScreen(
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = formatSongCount(songs.size),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
                             )
                         }
                     }
@@ -915,6 +908,10 @@ private const val STAT_LOOKUP_TIMEOUT_MS = 10_000L
 /** The least time a retry shows its placeholder, however quick the answer. */
 private const val STAT_RETRY_MIN_MS = 700L
 
+/** How many times the page asks on its own for a count it lacks, and the pause between asks. */
+private const val STAT_AUTO_TRIES = 3
+private const val STAT_AUTO_RETRY_GAP_MS = 1_500L
+
 /**
  * The subscribers and monthly listeners of an artist, each with its state. The page's own profile
  * answers first; for what it lacks (an artist from Spotify has no subscribers) YouTube Music's
@@ -932,6 +929,7 @@ private fun rememberArtistStats(
     var found by remember(current.id) { mutableStateOf<Pair<Long?, Long?>?>(null) }
     var running by remember(current.id) { mutableStateOf(false) }
     var attempted by remember(current.id) { mutableStateOf(false) }
+    var autoTrying by remember(current.id) { mutableStateOf(false) }
     val browseId = remember(current.id) {
         current.id.takeIf { it.startsWith(`in`.melo.data.youtube.YTM_ARTIST_PREFIX) }?.removePrefix(`in`.melo.data.youtube.YTM_ARTIST_PREFIX)
     }
@@ -954,13 +952,26 @@ private fun rememberArtistStats(
     }
 
     val ownSubscribers = profile?.subscribers
-    LaunchedEffect(current.id, pageLoading, ownSubscribers) {
-        if (!pageLoading && ownSubscribers == null && !attempted && !running) look()
+    // The page can give one count and not the other (a page read before listeners were kept, or
+    // a header without them): the channel header is asked for whichever is missing.
+    val missingOwn = ownSubscribers == null || profile?.monthlyListeners == null
+    LaunchedEffect(current.id, pageLoading, missingOwn) {
+        if (pageLoading || !missingOwn || attempted || running) return@LaunchedEffect
+        // A lookup that came back empty is tried again twice, so a slow or refused first answer
+        // does not leave the badge failed until a tap.
+        autoTrying = true
+        try {
+            repeat(STAT_AUTO_TRIES) { attempt ->
+                if (attempt > 0) kotlinx.coroutines.delay(STAT_AUTO_RETRY_GAP_MS)
+                look()
+                if (found?.first != null && found?.second != null) return@LaunchedEffect
+            }
+        } finally { autoTrying = false }
     }
 
     val subscribers = (ownSubscribers ?: found?.first)?.let(shortCount)
     val listeners = profile?.monthlyListeners?.let(listenerCount) ?: found?.second?.let(shortCount)
-    val looking = pageLoading || running || !attempted && ownSubscribers == null
+    val looking = pageLoading || running || autoTrying || !attempted && missingOwn
     fun stateOf(value: String?) = when {
         value != null -> StatState.NUMBER
         looking -> StatState.LOADING

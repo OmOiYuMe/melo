@@ -434,12 +434,11 @@ fun Modifier.pressSink(dent: PressDent): Modifier = graphicsLayer {
     scaleY = s
 }
 
-/** The light turning over: inside the button's clip, over its surface and under its glyph. */
+/** The light turning over while pressed: inside the button's clip, over its surface and under its glyph. */
 fun Modifier.pressShade(dent: PressDent): Modifier = drawBehind {
+    // Flat, as the top capsule is: held, the surface only dims evenly; no sheen, no gradient.
     val p = dent.depth.value.coerceIn(0f, 1f)
-    val top = lerp(Color.White.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.26f), p)
-    val foot = lerp(Color.Black.copy(alpha = 0.10f), Color.White.copy(alpha = 0.14f), p)
-    drawRect(Brush.verticalGradient(listOf(top, Color.Transparent, foot)))
+    if (p > 0f) drawRect(Color.Black.copy(alpha = 0.16f * p))
 }
 
 private const val PRESS_IN_MS = 90

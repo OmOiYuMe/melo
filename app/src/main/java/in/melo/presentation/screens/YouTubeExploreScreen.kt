@@ -138,6 +138,7 @@ fun YouTubeExploreScreen(model: MeloModel, navController: NavHostController, pad
                 else model.selectYouTubeExploreCategory(selected)
             },
             modifier = Modifier.fillMaxSize().background(`in`.melo.presentation.components.pageBackground()),
+            indicatorTop = innerPadding.calculateTopPadding(),
         ) {
             AnimatedContent(
                 targetState = state.selected?.key,

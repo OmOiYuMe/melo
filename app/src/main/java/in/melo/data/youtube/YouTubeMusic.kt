@@ -142,6 +142,25 @@ object YouTubeMusic {
         return YouTubePlaylist(id, title, image, tracks.take(limit))
     }
 
+    /**
+     * Every song of an artist's "See all" page, following its continuations. The artist page itself
+     * only shows the first few; a failed read leaves those as they are.
+     */
+    internal fun artistSongs(browseId: String, limit: Int = MAX_ARTIST_SONGS): List<Music> {
+        val first = musicRequest("browse", JSONObject().put("browseId", browseId))
+        val tracks = ArrayList(parseTrackRows(first))
+        val seen = HashSet<String>()
+        var token = findContinuation(first, preferShelf = true)
+        while (token != null && seen.add(token) && tracks.size < limit) {
+            val page = runCatching { musicRequest("browse", JSONObject().put("continuation", token)) }.getOrNull() ?: break
+            val rows = parseTrackRows(page)
+            if (rows.isEmpty()) break
+            tracks += rows
+            token = findContinuation(page, preferShelf = false)
+        }
+        return tracks.take(limit)
+    }
+
     /** A YouTube Music mix or station queue, resolved lazily when its Home card is tapped. */
     internal fun watchQueue(playlistId: String, videoId: String? = null, limit: Int = MAX_PLAYLIST_TRACKS): List<Music> {
         return watchQueue(YouTubeWatchTarget(playlistId.removePrefix("VL"), videoId), limit)
@@ -302,6 +321,7 @@ object YouTubeMusic {
     private const val VIDEOS_FILTER = "EgWKAQIQAWoKEAoQAxAEEAkQBQ%3D%3D"
     internal const val BROWSER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     private const val MAX_PLAYLIST_TRACKS = 5000
+    private const val MAX_ARTIST_SONGS = 300
     private const val MAX_QUEUE_PAGES = 20
     private val JSON = "application/json".toMediaType()
 }

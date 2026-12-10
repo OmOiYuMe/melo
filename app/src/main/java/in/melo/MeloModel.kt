@@ -985,7 +985,8 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         val spotifyUris = library.savedTrackUris.filterNot { it.startsWith(YTM_TRACK_PREFIX) || it in kept }
         val removed = library.savedTrackUris.size - spotifyUris.size
         return library.copy(
-            artists = followed + library.artists.filterNot { it.id in followedIds },
+            // An artist unfollowed here is no longer in [followed]; the library it was merged into still lists it.
+            artists = followed + library.artists.filterNot { it.id in followedIds || it.id.startsWith(YTM_ARTIST_PREFIX) },
             savedTracks = likes + library.savedTracks.filterNot { it.isYouTubeTrack || it.id in kept },
             savedTrackUris = likes.map(Music::id) + spotifyUris,
             savedTrackCount = (library.savedTrackCount - removed).coerceAtLeast(0) + likes.size,

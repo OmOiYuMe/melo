@@ -279,6 +279,17 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     private val mutableAlbumNavigation = MutableSharedFlow<Long>(extraBufferCapacity = 1)
     val albumNavigationRequests: SharedFlow<Long> = mutableAlbumNavigation.asSharedFlow()
 
+    /** An artist's picture: from a page already loaded, else from the artist's page header. */
+    private suspend fun artistPictureOf(artist: Music): String? {
+        model.details.value[artist.id]?.content?.item?.imageUrl?.takeIf(String::isNotBlank)?.let { return it }
+        val browseId = artist.id.removePrefix(`in`.melo.data.youtube.YTM_ARTIST_PREFIX)
+        if (browseId == artist.id || !browseId.startsWith("UC")) return null
+        return try {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { `in`.melo.data.youtube.YouTubePages.artistPicture(browseId) }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { null }
+    }
+
     private suspend fun relations(song: Song): List<Music> = try {
         model.trackRelations(song.toMusic()).onEach(::register)
     } catch (cancelled: CancellationException) { throw cancelled }
@@ -349,10 +360,22 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
                 if (song != null) launch {
                     val related = relations(song)
                     if (stablePlayerState.value.currentSong?.id == song.id) {
+                        val artists = related.filter { it.kind == MusicKind.Artist }
                         mutableSlice.update { slice -> slice.copy(
-                            currentSongArtists = related.filter { it.kind == MusicKind.Artist }.map(Music::toArtist),
+                            currentSongArtists = artists.map(Music::toArtist),
                             currentSongAlbum = related.firstOrNull { it.kind == MusicKind.Album },
                         ) }
+                        // The song's links carry names only: the pictures (for the artist picker) come after.
+                        val missing = artists.filter { it.imageUrl.isNullOrBlank() }
+                        if (missing.isNotEmpty()) {
+                            val pictured = artists.map { artist ->
+                                if (!artist.imageUrl.isNullOrBlank()) artist
+                                else artistPictureOf(artist)?.let { artist.copy(imageUrl = it) } ?: artist
+                            }
+                            if (pictured != artists && stablePlayerState.value.currentSong?.id == song.id) {
+                                mutableSlice.update { it.copy(currentSongArtists = pictured.map(Music::toArtist)) }
+                            }
+                        }
                     }
                 }
             }

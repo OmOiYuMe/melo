@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import kotlinx.coroutines.flow.collectLatest
 import `in`.melo.data.youtube.matchingKey
 import `in`.melo.sharedui.components.longPressMenuClickable
 import `in`.melo.presentation.components.homePress
@@ -674,13 +675,15 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
             }
         }
     }
-    // Hold the animated title on the last settled page while flinging, so AnimatedContent
-    // does not run in the same frames the first For You shelves are composing.
+    // The animated title follows the page a beat after it changes, not once the scroll has stopped:
+    // a fling can run a second or more past the page it left. The beat keeps AnimatedContent out of
+    // the frames the first For You shelves compose in, and a page crossed in passing never shows.
     var settledHomePage by remember { mutableStateOf(homePage) }
     LaunchedEffect(listState) {
-        snapshotFlow { listState.isScrollInProgress to homePage }
-            .collect { (scrolling, page) ->
-                if (!scrolling) settledHomePage = page
+        snapshotFlow { homePage }
+            .collectLatest { page ->
+                if (listState.isScrollInProgress) kotlinx.coroutines.delay(HOME_TITLE_SETTLE_MS)
+                settledHomePage = page
             }
     }
     CompositionLocalProvider(
@@ -718,6 +721,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                     pullFraction = { pullState.distanceFraction },
                     animateLogo = !`in`.melo.presentation.utils.LocalReducedMotion.current,
                     markAsTitle = settledHomePage == HomeTitlePage.HOME,
+                    markBesideTitle = true,
                     centerContent = if (chipsInHeader) ({
                         HomeCategoryChips(
                             youTubeHome.chips, youTubeHome.selected, selectHomeCategory,
@@ -1491,3 +1495,6 @@ private fun dialSameness(item: Music): String =
 
 /** A mood of Melo's own, which a dial saved by an earlier version may still hold. */
 private fun isMoodPick(item: Music): Boolean = item.id.startsWith("melo:home-mood:")
+
+/** How long the Home title waits on a page that is being scrolled past before it follows. */
+private const val HOME_TITLE_SETTLE_MS = 90L
