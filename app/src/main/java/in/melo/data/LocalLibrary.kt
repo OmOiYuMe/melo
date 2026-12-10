@@ -114,7 +114,7 @@ internal fun withLocalFile(reference: Music, index: LocalFileIndex): Music {
 }
 
 /** A folder as MediaStore names it: its volume and its path inside that volume, ending with `/` (empty for the root). */
-internal data class MediaStoreFolder(val volume: String, val relativePath: String) {
+data class MediaStoreFolder(val volume: String, val relativePath: String) {
     /** The folder's own name, or null for a volume's root. */
     val name: String? get() = relativePath.trimEnd('/').substringAfterLast('/').takeIf(String::isNotEmpty)
 }
@@ -209,40 +209,69 @@ class LocalLibrary(context: Context) {
     fun hasPermission(): Boolean = ContextCompat.checkSelfPermission(app, PERMISSION) == PackageManager.PERMISSION_GRANTED
 
     /**
-     * Every track on the device, or null while MediaStore can't read storage: just after boot, or
-     * while it restarts, it throws that the volume isn't found. The caller keeps what it had.
+     * Every track on the device, less what [excluded] folders hide, or null while MediaStore can't
+     * read storage: just after boot, or while it restarts, it throws that the volume isn't found.
+     * The caller keeps what it had. Nothing on disk is changed.
      */
-    suspend fun load(): List<Music>? = withContext(Dispatchers.IO) {
-        if (!hasPermission()) return@withContext emptyList()
-        try {
+    suspend fun scan(excluded: List<MediaStoreFolder> = emptyList()): LocalScan? = withContext(Dispatchers.IO) {
+        if (!hasPermission()) return@withContext LocalScan(emptyList(), emptySet(), emptyMap())
+        val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        @Suppress("DEPRECATION")
+        val where = if (modern) listOf(MediaStore.Audio.Media.VOLUME_NAME, MediaStore.Audio.Media.RELATIVE_PATH)
+            else listOf(MediaStore.Audio.Media.DATA)
+        val rows = try {
             query(AudioQuery(
                 VOLUME_EXTERNAL, "${MediaStore.Audio.Media.IS_MUSIC} != 0", emptyList(),
                 "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC",
-            ))
+            ), where) { music, cursor, first ->
+                val folder = if (modern) MediaStoreFolder(cursor.getString(first).orEmpty(), cursor.getString(first + 1).orEmpty())
+                    else folderOfFilePath(cursor.getString(first).orEmpty())
+                music to folder
+            }
         } catch (_: IllegalArgumentException) {
-            null
+            return@withContext null
         }
+        val counts = HashMap<String, Int>()
+        val kept = ArrayList<Music>(rows.size)
+        rows.forEach { (music, folder) ->
+            val by = folder?.let { excludingFolder(excluded, it.volume, it.relativePath) }
+            if (by == null) kept += music else counts.merge(by.key(), 1, Int::plus)
+        }
+        LocalScan(kept, rows.mapTo(HashSet()) { it.first.id }, counts)
     }
+
+    /** Every track on the device, or null while MediaStore can't read storage. */
+    suspend fun load(): List<Music>? = scan()?.tracks
+
+    /** Whether a storage volume is there to read: an SD card taken out, or a USB drive unplugged, is not. */
+    fun volumeMounted(volume: String): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        runCatching { MediaStore.getExternalVolumeNames(app).any { it.equals(volume, ignoreCase = true) } }.getOrDefault(true)
+    } else volume.equals(VOLUME_PRIMARY, ignoreCase = true) || java.io.File("/storage/${volume.uppercase(java.util.Locale.ROOT)}").exists()
 
     /**
      * The music inside a folder picked with the system folder picker, subfolders included, in folder
      * then track order. Only the folder's path is read from the tree URI: the rows have the
      * same ids as in [load], so they play, show their artwork and survive a backup the same way.
      */
-    suspend fun loadFolder(treeUri: Uri): List<Music> = withContext(Dispatchers.IO) {
+    suspend fun loadFolder(treeUri: Uri): List<Music> = loadFolder(
+        mediaStoreFolder(treeUri) ?: throw IllegalArgumentException(app.getString(`in`.melo.R.string.import_folder_unsupported)),
+    )
+
+    /** The music inside [folder] and the folders under it, or empty when its storage is not there. */
+    suspend fun loadFolder(folder: MediaStoreFolder): List<Music> = withContext(Dispatchers.IO) {
         if (!hasPermission()) return@withContext emptyList()
-        val folder = mediaStoreFolder(treeUri)
-            ?: throw IllegalArgumentException(app.getString(`in`.melo.R.string.import_folder_unsupported))
         // MediaStore throws for a volume it does not know (a card just removed, a USB drive it never indexed).
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && folder.volume !in MediaStore.getExternalVolumeNames(app)) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !volumeMounted(folder.volume)) {
             return@withContext emptyList()
         }
         val query = folderQuery(folder, Build.VERSION.SDK_INT)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return@withContext query(query)
-        @Suppress("DEPRECATION") val sortColumns = listOf(MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.TRACK)
-        inFolderOrder(query(query, sortColumns) { music, cursor, first ->
-            FolderTrack(music, cursor.getString(first).orEmpty(), cursor.getInt(first + 1))
-        })
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return@withContext query(query)
+            @Suppress("DEPRECATION") val sortColumns = listOf(MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.TRACK)
+            inFolderOrder(query(query, sortColumns) { music, cursor, first ->
+                FolderTrack(music, cursor.getString(first).orEmpty(), cursor.getInt(first + 1))
+            })
+        } catch (_: IllegalArgumentException) { emptyList() }
     }
 
     private fun query(query: AudioQuery): List<Music> = query(query, emptyList()) { music, _, _ -> music }
@@ -253,6 +282,7 @@ class LocalLibrary(context: Context) {
             add(MediaStore.Audio.Media._ID); add(MediaStore.Audio.Media.TITLE); add(MediaStore.Audio.Media.ARTIST)
             add(MediaStore.Audio.Media.ALBUM); add(MediaStore.Audio.Media.ALBUM_ID); add(MediaStore.Audio.Media.DURATION)
             add(MediaStore.Audio.Media.MIME_TYPE); add(MediaStore.Audio.Media.DATE_ADDED); add(MediaStore.Audio.Media.SIZE)
+            add(MediaStore.Audio.Media.YEAR)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add(MediaStore.Audio.Media.BITRATE)
         }
         val out = ArrayList<T>()
@@ -277,6 +307,8 @@ class LocalLibrary(context: Context) {
                         fileBitrate(if (bitrate >= 0) cursor.getInt(bitrate) else 0, cursor.getLong(8), cursor.getLong(5)),
                     ),
                     addedAt = cursor.getLong(7) * 1000L,
+                    // The release year, for sorting by it: the same field an album keeps its year in.
+                    note = cursor.getInt(9).takeIf { it > 0 }?.toString().orEmpty(),
                 )
                 out += row(music, cursor, columns.size)
             }
@@ -324,6 +356,7 @@ class LocalPlaylistStore(context: Context) {
         else playlist.copy(tracks = playlist.tracks.toMutableList().apply { add(to, removeAt(from)) })
     }
     fun replaceAll(items: List<LocalPlaylist>) = write(items)
+    fun replaceTracks(id: String, tracks: List<Music>) = change(id) { it.copy(tracks = tracks) }
 
     private fun change(id: String, update: (LocalPlaylist) -> LocalPlaylist) =
         write(mutable.value.map { if (it.id == id) update(it) else it })

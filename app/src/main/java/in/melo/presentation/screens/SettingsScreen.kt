@@ -228,6 +228,7 @@ private fun SettingsOverview(model: MeloModel, navController: NavHostController)
     SettingsSection(title = stringResource(R.string.settings_group_listening)) {
         CategoryRow(stringResource(R.string.settings_category_playback_title), stringResource(R.string.settings_category_playback_subtitle), MeloIcons.MusicNote) { open("playback") }
         CategoryRow(stringResource(R.string.settings_storage_title), stringResource(R.string.settings_storage_subtitle), MeloIcons.Storage) { open("storage") }
+        CategoryRow(stringResource(R.string.settings_library_title), stringResource(R.string.settings_library_subtitle), MeloIcons.LibraryMusic) { open("library") }
     }
     SettingsSection(title = stringResource(R.string.settings_group_look)) {
         CategoryRow(stringResource(R.string.settings_category_appearance_title), stringResource(R.string.settings_category_appearance_subtitle), MeloIcons.Palette) { open("appearance") }
@@ -260,6 +261,7 @@ private fun SettingsSearchResults(model: MeloModel, navController: NavHostContro
             ScrobblingSettings(model, navController)
             DiscordSettings(model, navController)
             PlaybackSettings(model, navController)
+            LibrarySettings(model, navController)
             StorageSettings(model, navController)
             AppearanceSettings(model, navController)
             HomeSettings(model, navController)
@@ -341,6 +343,7 @@ fun SettingsCategoryScreen(model: MeloModel, navController: NavHostController, c
         "playback" -> PlaybackSettings(model, navController)
         "behavior" -> BehaviorSettings(model, navController)
         "storage" -> StorageSettings(model, navController)
+        "library" -> LibrarySettings(model, navController)
         "data", "backup", "privacy" -> DataSettings(model, navController)
         "account" -> AccountSettings(model, navController)
         "home" -> HomeSettings(model, navController)

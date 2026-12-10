@@ -40,6 +40,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -92,6 +95,11 @@ fun LibraryActionRow(
     isFoldersTab: Boolean = false,
     modifier: Modifier = Modifier,
     isShuffleEnabled: Boolean = false,
+    /** A dot on the sort button: a filter is narrowing what shows. */
+    sortBadge: Boolean = false,
+    /** The "more" button's menu, drawn beside it; null leaves the button out. */
+    onMoreClick: () -> Unit = {},
+    moreMenu: (@Composable () -> Unit)? = null,
 ) {
     val shouldShowImport = isPlaylistTab && showImportButton
 
@@ -337,10 +345,30 @@ fun LibraryActionRow(
                     ),
                     modifier = Modifier.size(genHeight)
                 ) {
-                    Icon(
-                        imageVector = MeloIcons.Sort,
-                        contentDescription = stringResource(R.string.library_cd_sort_options),
-                    )
+                    Box {
+                        Icon(
+                            imageVector = MeloIcons.Sort,
+                            contentDescription = stringResource(R.string.library_cd_sort_options),
+                        )
+                        if (sortBadge) Box(
+                            Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(8.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        )
+                    }
+                }
+                if (moreMenu != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Box {
+                        MeloTonalIconButton(
+                            onClick = onMoreClick,
+                            colors = `in`.melo.presentation.components.meloTonalIconColors(),
+                            shape = CircleShape,
+                            modifier = Modifier.size(genHeight),
+                        ) {
+                            Icon(MeloIcons.MoreHoriz, contentDescription = stringResource(R.string.library_more))
+                        }
+                        moreMenu()
+                    }
                 }
             }
         }

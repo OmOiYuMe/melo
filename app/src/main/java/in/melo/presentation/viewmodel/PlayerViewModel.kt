@@ -460,6 +460,11 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
         model.localPlaylistStore.add(playlistId, tracks)
         sendToast(context.getString(R.string.playlist_added))
     }
+    /** Tracks picked together in the Library, added to a multi-service playlist in one go. */
+    fun addTracksToLocalPlaylist(playlistId: String, tracks: List<Music>) {
+        model.localPlaylistStore.add(playlistId, tracks)
+        sendToast(context.getString(R.string.playlist_added))
+    }
     fun createLocalPlaylist(name: String, item: Music? = null) {
         val playlist = model.localPlaylistStore.create(name)
         if (item != null) addToLocalPlaylist(playlist.id, item)
@@ -520,6 +525,19 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     fun addItemToQueue(item: Music) = withTracks(item) { tracks ->
         model.player.addToQueue(tracks)
         if (!inRoomAsListener()) sendToast(context.getString(R.string.queue_added))
+    }
+    /** Tracks picked together in the Library, at the end of the queue. */
+    fun addTracksToQueue(tracks: List<Music>) {
+        if (tracks.isEmpty()) return
+        model.player.addToQueue(tracks)
+        if (!inRoomAsListener()) sendToast(context.resources.getQuantityString(R.plurals.library_bulk_queued, tracks.size, tracks.size))
+    }
+    /** Tracks picked together, each kept as a single download; device files need none. */
+    fun downloadTracks(tracks: List<Music>) {
+        val wanted = tracks.filterNot { it.isLocalTrack || it.id in downloads.value || it.id in downloadCollections.value }
+        if (wanted.isEmpty()) { sendToast(context.getString(R.string.library_bulk_nothing_to_download)); return }
+        wanted.forEach { downloadItem(it, quiet = true) }
+        sendToast(context.resources.getQuantityString(R.plurals.library_bulk_downloading, wanted.size, wanted.size))
     }
     fun addItemNext(item: Music) = withTracks(item) { tracks ->
         model.player.playNext(tracks)
@@ -669,7 +687,7 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
      * Keeps the tracks of [item] on this device. Spotify and YouTube Music tracks alike are saved
      * as their YouTube Music file, so no Spotify account setting decides it.
      */
-    fun downloadItem(item: Music) {
+    fun downloadItem(item: Music, quiet: Boolean = false) {
         if (item.id in downloadJobs) return
         val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
@@ -679,7 +697,7 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
                 DownloadCenter.enqueue(context, item, tracks) {
                     sendToast(context.getString(R.string.download_failed, item.title))
                 }
-                sendToast(context.getString(R.string.download_started))
+                if (!quiet) sendToast(context.getString(R.string.download_started))
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { sendToast(context.getString(R.string.download_failed, item.title)) }
             finally {
@@ -726,8 +744,8 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
 
     // Backup ------------------------------------------------------------------------------------
     private val backups by lazy { BackupManager(
-        context, model.pinnedStoreForBackup, model.localPlaylistStore,
-        deviceLikes = BackupManager.DeviceLikes({ model.deviceLikesForBackup }, model::restoreDeviceLikes), history = model.listeningHistory,
+        context, model.pinnedStoreForBackup, model.localPlaylistStore, model.libraryPrefs,
+        BackupManager.DeviceLikes({ model.deviceLikesForBackup }, model::restoreDeviceLikes), model.listeningHistory,
     ) }
     suspend fun exportBackup(): String = backups.export(searchHistory.value)
     suspend fun restoreBackup(content: String) {

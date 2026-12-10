@@ -1,5 +1,69 @@
 # Changelog
 
+## Melo 1.5.0
+
+### Melo Together
+
+- Listen in sync with friends in a shared room, with a QR code to join in person.
+- Rooms survive a server restart: the host's app makes the room again under the same code and listeners rejoin on their own.
+- Invite links open Melo directly. The join prompt shows the room's name, its song and who is in it.
+- The host can make a listener the host, or hand the room over and leave. Rooms hold 2 to 10 people.
+- Up next says who added each song, and joins, leaves and host changes show as messages. Listeners see skip, seek, shuffle and repeat dimmed.
+
+### Muzo add-on
+
+- Muzo is built in: enter your Muzo Data API key and Melo builds the add-on address itself. It is asked for search, Direct Source Stream, lossless upgrades and downloads.
+- While a key is saved, the YouTube ids of tracks that play are shared with Muzo so it can add what it lacks. Only ids; no key, account, titles or times.
+- When YouTube refuses a track (the bot check, a block), Melo asks every add-on and JioSaavn before skipping, and switches in seconds.
+
+### Tablets, foldables and wide screens
+
+- Pages, Speed Dial and the player adapt to the window. On wide screens the player stays open beside the pages, with keyboard and mouse support and a smoother side player.
+
+### Library
+
+- Sort and filter sheet with a custom order, and a filter by source: Spotify, YouTube Music or on this device.
+- Select songs, then add them to a playlist, queue, download, hide, unlike or remove their download in one go.
+- Refresh Spotify, YouTube Music or both, rescan the device, and make a playlist from a folder. Library settings has its own page.
+- A Downloaded songs page: artwork, title, artist, size, format and bitrate, sorted by date, title, size or quality.
+- Backups now carry playlist covers, YouTube Music likes and followed artists, add-ons, listening history and audiobook progress.
+- Follow YouTube Music artists; they appear in your library.
+- Import a device folder as a playlist.
+
+### Playback and player
+
+- The AutoMix overview sits above the queue.
+- The landscape player shows the current lyric line, and lyrics translate automatically.
+- The Discord card shows the song, its quality and the playback speed.
+- Download lossless from add-ons without Direct Source Stream; downloaded tracks are labelled.
+
+### Design
+
+- Held cards and rows lift into a blurred menu across Home, Library, Search and more.
+- A new pull-to-refresh indicator, a fully opaque solid navbar, and a Home title that follows the page as you swipe.
+- Artist pages list every song, and the artist picker shows each artist's picture.
+
+### Android and integrations
+
+- Melo shows up in Samsung Routines' "Play music" targets.
+- Android Auto: a Shuffle Play row at the top of opened playlists.
+- An island build for ColorOS and OriginOS phones, installed as `com.netease.cloudmusic` so the system's media capsule shows Melo. It is a separate app from regular Melo, cannot be installed on a phone that has NetEase Cloud Music, and updates only from `Melo-Island-v1.5.0.apk`.
+
+### Fixes
+
+- Skips are faster: the next deck is warmed up before you skip, and the launch splash opens as soon as the first frame is ready.
+- The Discord card stays in step with pauses.
+- The mini player no longer flickers when it docks beside the nav bar, and the full player's quality caption keeps its height on skip.
+- Crashes and memory issues from 1.4.1: a native abort in Smart Transitions, the media button hitting the service timeout, an unmounted storage volume, large playlist CSVs, downloads and the Discord gateway.
+- Android Auto shows the last track instead of "tap to open", opens playlists as track lists, and queues Spotify likes made while the phone UI is closed.
+- Spotify imports keep their cover art, and Liked Songs survive a Spotify metadata failure.
+- Artist and album come from a track's own tags when they are richer ([#34](https://github.com/aarush-io/melo/issues/34)).
+- Tapping the open Search tab puts the cursor in the field ([#29](https://github.com/aarush-io/melo/issues/29)).
+- Collection pages show the whole cover, not a cropped band ([#25](https://github.com/aarush-io/melo/issues/25)).
+- Search starts at the top after a new search; the Device source tab is gone.
+- Canvas clips no longer burn mobile data ([#37](https://github.com/aarush-io/melo/issues/37)): they load only when shown playing, are capped to the screen size and replay from a disk cache.
+- Home and list images are decoded at the size shown, so scrolling is smoother.
+
 ## Melo 1.4.1
 
 ### Fixes

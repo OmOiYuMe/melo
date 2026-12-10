@@ -15,6 +15,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.protobuf.InvalidProtocolBufferException
 import `in`.melo.data.CatalogDetail
 import `in`.melo.data.CatalogStore
+import `in`.melo.data.covers
 import `in`.melo.data.FavoriteChange
 import `in`.melo.data.NetworkMonitor
 import `in`.melo.data.PendingFavorites
@@ -249,7 +250,17 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
     val localPlaylistStore = LocalPlaylistStore(app)
     val listeningHistory = `in`.melo.data.ListeningHistoryStore(app)
     val localPlaylists = localPlaylistStore.playlists
-    fun refreshLocalTracks() { viewModelScope.launch { localLibrary.load()?.let { mutableLocalTracks.value = it } } }
+    /** How the Library is arranged: playlist order, source filters, excluded folders, hidden tracks. */
+    val libraryPrefs = `in`.melo.data.LibraryPrefsStore(app)
+    val localSync = `in`.melo.data.LocalLibrarySync(app, viewModelScope, localLibrary, localPlaylistStore, libraryPrefs, mutableLocalTracks)
+    /** Reads the device's music again; with [report] the Library says what changed. */
+    fun refreshLocalTracks(report: Boolean = false) { localSync.rescan(report) }
+
+    /** Every source at once: the Spotify library, YouTube Music playlists and the device's files. */
+    fun refreshAllLibrary() {
+        refreshLibrary()
+        refreshLocalTracks(report = true)
+    }
 
     /**
      * How much each of [items] has been listened to on this device, for sorting the library by it.
@@ -859,6 +870,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
             }
         }
         refreshLocalTracks()
+        localSync.watch()
         refreshYouTubeLibrary()
         loadPodcastFeed()
         viewModelScope.launch {
@@ -1057,6 +1069,11 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
 
     fun refreshLibrary() {
         refreshYouTubeLibrary()
+        refreshSpotifyLibrary()
+    }
+
+    /** The Spotify library alone: playlists, liked songs, albums and artists. */
+    fun refreshSpotifyLibrary() {
         val source = collections ?: return
         if (!online.value && mutableLibrary.value.content != null) return
         libraryJob?.cancel()
@@ -3034,6 +3051,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
     fun deletePlaylist(item: Music) {
         if (item.isLocalPlaylist) {
             localPlaylistStore.delete(item.id)
+            libraryPrefs.unlink(item.id)
             `in`.melo.playback.DownloadCenter.remove(app, item.id)
             pinnedStore.pins.value.firstOrNull { it.id == item.id }?.let(pinnedStore::toggle)
             mutableDetails.update { it - item.id }
@@ -3160,13 +3178,35 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         return createImported(imported.name, completeSpotifyTracks(imported.tracks))
     }
 
-    /** Every track of a device folder (subfolders included), as a multi-service playlist named after the folder. */
+    /**
+     * Every track of a device folder (subfolders included), as a playlist named after the folder that
+     * follows it: files added to the folder join it and deleted ones leave it. A folder that already
+     * has its playlist opens that one instead of making a second.
+     */
     suspend fun importFolder(treeUri: android.net.Uri): Music {
-        val tracks = localLibrary.loadFolder(treeUri)
+        val folder = `in`.melo.data.mediaStoreFolder(treeUri)
+            ?: throw IllegalArgumentException(app.getString(`in`.melo.R.string.import_folder_unsupported))
+        localSync.playlistFor(folder)?.let { id ->
+            localPlaylistStore.get(id)?.let { existing ->
+                localSync.rescan()
+                mutableMessage.value = app.getString(`in`.melo.R.string.folder_playlist_exists, existing.name)
+                return existing.asMusic().also { ui.register(it) }
+            }
+        }
+        val excluded = libraryPrefs.prefs.value.excludedFolders
+        excluded.firstOrNull { it.covers(folder) }?.let {
+            throw IllegalArgumentException(app.getString(`in`.melo.R.string.folder_playlist_excluded))
+        }
+        val files = localLibrary.loadFolder(folder)
+        // Folders inside it that are excluded stay out of the playlist too.
+        val hidden = localSync.lastScan.value?.let { scan -> scan.allIds - scan.tracks.mapTo(HashSet(), Music::id) }.orEmpty()
+        val tracks = files.filterNot { it.id in hidden }
         if (tracks.isEmpty()) throw IllegalArgumentException(app.getString(`in`.melo.R.string.import_folder_empty))
         refreshLocalTracks()
-        val name = `in`.melo.data.mediaStoreFolder(treeUri)?.name ?: app.getString(`in`.melo.R.string.import_default_name)
-        return createImported(name, tracks)
+        val name = folder.name ?: app.getString(`in`.melo.R.string.import_default_name)
+        val music = createImported(name, tracks)
+        localSync.linkFolder(music.id, folder, files)
+        return music
     }
 
     /** A YouTube, YouTube Music or Spotify playlist link, copied as a multi-service playlist. */

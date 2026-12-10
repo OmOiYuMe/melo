@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_display_custom_order">Ordre personnalisé</string>
+    <string name="library_sort_filter_title">Trier et filtrer</string>
+    <string name="library_source_spotify">Spotify</string>
+    <string name="library_source_youtube">YouTube Music</string>
+    <string name="library_source_local">Local</string>
+    <string name="library_source_multi">Multi-service</string>
+    <string name="library_filter_all">Toutes les sources</string>
+    <string name="library_filter_active">Seulement %1$s</string>
+    <string name="library_filter_clear">Afficher toutes les sources</string>
+    <string name="library_filter_empty_title">Rien de ces sources</string>
+    <string name="library_filter_empty_body">Choisissez d\'autres sources ou affichez-les toutes.</string>
+    <string name="library_more">Plus</string>
+    <string name="library_select">Sélectionner des titres</string>
+    <string name="library_select_all">Tout sélectionner</string>
+    <string name="library_select_none">Tout désélectionner</string>
+    <string name="library_select_done">OK</string>
+    <string name="library_bulk_add_playlist">Ajouter à une playlist</string>
+    <string name="library_bulk_queue">File d\'attente</string>
+    <string name="library_bulk_download">Télécharger</string>
+    <string name="library_bulk_hide">Masquer</string>
+    <string name="library_bulk_remove_liked">Retirer des favoris</string>
+    <string name="library_bulk_remove_download">Supprimer le téléchargement</string>
+    <string name="library_bulk_nothing_to_download">Ces titres sont déjà téléchargés ou sur cet appareil</string>
+    <string name="library_refresh_all">Tout actualiser</string>
+    <string name="library_refresh_spotify">Actualiser Spotify</string>
+    <string name="library_refresh_youtube">Actualiser YouTube Music</string>
+    <string name="library_rescan">Réanalyser l\'appareil</string>
+    <string name="library_new_folder_playlist">Playlist depuis un dossier</string>
+    <string name="library_settings_entry">Réglages de la bibliothèque</string>
+    <string name="library_status_refreshing">Actualisation de %1$s…</string>
+    <string name="library_status_scanning">Analyse de l\'appareil…</string>
+    <string name="library_status_done">Votre bibliothèque est à jour</string>
+    <string name="library_scan_changes">Analyse terminée · %1$d nouveaux · %2$d supprimés</string>
+    <string name="library_reorder_hint">Faites glisser les poignées pour ranger vos playlists</string>
+    <string name="library_folder_badge">Dossier</string>
+    <string name="folder_playlist_exists">« %1$s » suit déjà ce dossier</string>
+    <string name="folder_playlist_excluded">Ce dossier est exclu de votre bibliothèque. Réincluez-le d\'abord dans les réglages de la bibliothèque.</string>
+    <string name="settings_library_title">Bibliothèque</string>
+    <string name="settings_library_subtitle">Dossiers exclus, titres masqués, analyse</string>
+    <string name="library_excluded_title">Dossiers exclus</string>
+    <string name="library_excluded_footer">La musique de ces dossiers et de leurs sous-dossiers reste hors de votre bibliothèque. Les fichiers ne sont jamais modifiés ni supprimés.</string>
+    <string name="library_excluded_add">Exclure un dossier</string>
+    <string name="library_excluded_none">Aucun dossier exclu</string>
+    <string name="library_excluded_empty">Pas de musique ici pour le moment</string>
+    <string name="library_excluded_unavailable">Indisponible · stockage non connecté</string>
+    <string name="library_excluded_include">Réinclure</string>
+    <string name="library_excluded_covered">Déjà exclu via %1$s</string>
+    <string name="library_excluded_merged">Exclu. Les dossiers qu\'il contient y ont été regroupés.</string>
+    <string name="library_excluded_unsupported">Choisissez un dossier de l\'appareil ou de sa carte SD</string>
+    <string name="library_hidden_title">Titres masqués</string>
+    <string name="library_hidden_footer">Les titres masqués n\'apparaissent plus dans vos listes. Ils restent lisibles dans les playlists, albums et la recherche.</string>
+    <string name="library_hidden_none">Aucun titre masqué</string>
+    <string name="library_hidden_show">Réafficher</string>
+    <string name="library_hidden_show_all">Tout réafficher</string>
+    <string name="library_rescan_title">Musique de l\'appareil</string>
+    <string name="library_rescan_footer">Melo détecte seul les fichiers ajoutés et supprimés. Réanalysez pour tout relire maintenant.</string>
+    <plurals name="library_selected_count">
+        <item quantity="one">%d sélectionné</item>
+        <item quantity="other">%d sélectionnés</item>
+    </plurals>
+    <plurals name="library_bulk_queued">
+        <item quantity="one">%d titre ajouté à la file</item>
+        <item quantity="other">%d titres ajoutés à la file</item>
+    </plurals>
+    <plurals name="library_bulk_downloading">
+        <item quantity="one">Téléchargement de %d titre</item>
+        <item quantity="other">Téléchargement de %d titres</item>
+    </plurals>
+    <plurals name="library_bulk_hidden">
+        <item quantity="one">%d titre masqué</item>
+        <item quantity="other">%d titres masqués</item>
+    </plurals>
+    <plurals name="library_bulk_removed">
+        <item quantity="one">%d titre retiré</item>
+        <item quantity="other">%d titres retirés</item>
+    </plurals>
+    <plurals name="library_excluded_count">
+        <item quantity="one">%d titre exclu</item>
+        <item quantity="other">%d titres exclus</item>
+    </plurals>
+    <plurals name="library_scan_unavailable">
+        <item quantity="one">%d titre de playlist n\'est plus sur l\'appareil</item>
+        <item quantity="other">%d titres de playlist ne sont plus sur l\'appareil</item>
+    </plurals>
+</resources>

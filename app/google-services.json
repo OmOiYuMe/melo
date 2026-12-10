@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:225688532383:android:dc04d3a782f6ae948c39aa",
+        "android_client_info": {
+          "package_name": "com.netease.cloudmusic"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBi7DLXCFqG3UFzftvejXiHrl5v91pWUU8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:225688532383:android:ae57c7beaa3ed3558c39aa",
         "android_client_info": {
           "package_name": "in.melo"

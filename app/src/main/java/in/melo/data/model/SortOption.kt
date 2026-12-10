@@ -139,6 +139,13 @@ sealed class SortOption(
         displayNameRes = R.string.sort_display_recently_played,
         methodKey = "recently_played",
     )
+    /** The order the user arranged by dragging; anything new leads until it is moved. */
+    object PlaylistCustom : SortOption(
+        storageKey = "playlist_custom",
+        displayName = "Custom Order",
+        displayNameRes = R.string.sort_display_custom_order,
+        methodKey = "playlist_custom",
+    )
 
     // Downloaded Song Sort Options
     object DownloadedNewest : SortOption(
@@ -562,6 +569,7 @@ sealed class SortOption(
 
         val PLAYLISTS: List<SortOption> by lazy {
             listOf(
+                PlaylistCustom,
                 PlaylistNameAZ,
                 PlaylistNameZA,
                 PlaylistDateCreated,

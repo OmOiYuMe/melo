@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_display_custom_order">Ordine personalizzato</string>
+    <string name="library_sort_filter_title">Ordina e filtra</string>
+    <string name="library_source_spotify">Spotify</string>
+    <string name="library_source_youtube">YouTube Music</string>
+    <string name="library_source_local">Locale</string>
+    <string name="library_source_multi">Multi-servizio</string>
+    <string name="library_filter_all">Tutte le fonti</string>
+    <string name="library_filter_active">Solo %1$s</string>
+    <string name="library_filter_clear">Mostra tutte le fonti</string>
+    <string name="library_filter_empty_title">Niente da queste fonti</string>
+    <string name="library_filter_empty_body">Scegli altre fonti o mostrale tutte.</string>
+    <string name="library_more">Altro</string>
+    <string name="library_select">Seleziona brani</string>
+    <string name="library_select_all">Seleziona tutto</string>
+    <string name="library_select_none">Deseleziona tutto</string>
+    <string name="library_select_done">Fine</string>
+    <string name="library_bulk_add_playlist">Aggiungi a playlist</string>
+    <string name="library_bulk_queue">Coda</string>
+    <string name="library_bulk_download">Scarica</string>
+    <string name="library_bulk_hide">Nascondi</string>
+    <string name="library_bulk_remove_liked">Togli dai preferiti</string>
+    <string name="library_bulk_remove_download">Rimuovi download</string>
+    <string name="library_bulk_nothing_to_download">Questi brani sono già scaricati o sul dispositivo</string>
+    <string name="library_refresh_all">Aggiorna tutto</string>
+    <string name="library_refresh_spotify">Aggiorna Spotify</string>
+    <string name="library_refresh_youtube">Aggiorna YouTube Music</string>
+    <string name="library_rescan">Riscansiona dispositivo</string>
+    <string name="library_new_folder_playlist">Playlist da una cartella</string>
+    <string name="library_settings_entry">Impostazioni libreria</string>
+    <string name="library_status_refreshing">Aggiornamento di %1$s…</string>
+    <string name="library_status_scanning">Scansione del dispositivo…</string>
+    <string name="library_status_done">La libreria è aggiornata</string>
+    <string name="library_scan_changes">Fatto · %1$d nuovi · %2$d rimossi</string>
+    <string name="library_reorder_hint">Trascina le maniglie per ordinare le playlist</string>
+    <string name="library_folder_badge">Cartella</string>
+    <string name="folder_playlist_exists">“%1$s” segue già questa cartella</string>
+    <string name="folder_playlist_excluded">Questa cartella è esclusa dalla libreria. Includila di nuovo prima nelle impostazioni libreria.</string>
+    <string name="settings_library_title">Libreria</string>
+    <string name="settings_library_subtitle">Cartelle escluse, brani nascosti, scansione</string>
+    <string name="library_excluded_title">Cartelle escluse</string>
+    <string name="library_excluded_footer">La musica in queste cartelle e nelle loro sottocartelle resta fuori dalla libreria. I file non vengono mai modificati né eliminati.</string>
+    <string name="library_excluded_add">Escludi una cartella</string>
+    <string name="library_excluded_none">Nessuna cartella esclusa</string>
+    <string name="library_excluded_empty">Al momento qui non c\'è musica</string>
+    <string name="library_excluded_unavailable">Non disponibile · memoria non collegata</string>
+    <string name="library_excluded_include">Includi di nuovo</string>
+    <string name="library_excluded_covered">Già esclusa tramite %1$s</string>
+    <string name="library_excluded_merged">Esclusa. Le cartelle al suo interno sono state unite.</string>
+    <string name="library_excluded_unsupported">Scegli una cartella del dispositivo o della scheda SD</string>
+    <string name="library_hidden_title">Brani nascosti</string>
+    <string name="library_hidden_footer">I brani nascosti non compaiono nelle liste. Si possono ancora ascoltare in playlist, album e ricerca.</string>
+    <string name="library_hidden_none">Nessun brano nascosto</string>
+    <string name="library_hidden_show">Mostra di nuovo</string>
+    <string name="library_hidden_show_all">Mostra tutti di nuovo</string>
+    <string name="library_rescan_title">Musica del dispositivo</string>
+    <string name="library_rescan_footer">Melo rileva da solo i file nuovi ed eliminati. Riscansiona per rileggere tutto ora.</string>
+    <plurals name="library_selected_count">
+        <item quantity="one">%d selezionato</item>
+        <item quantity="other">%d selezionati</item>
+    </plurals>
+    <plurals name="library_bulk_queued">
+        <item quantity="one">%d brano aggiunto alla coda</item>
+        <item quantity="other">%d brani aggiunti alla coda</item>
+    </plurals>
+    <plurals name="library_bulk_downloading">
+        <item quantity="one">Download di %d brano</item>
+        <item quantity="other">Download di %d brani</item>
+    </plurals>
+    <plurals name="library_bulk_hidden">
+        <item quantity="one">%d brano nascosto</item>
+        <item quantity="other">%d brani nascosti</item>
+    </plurals>
+    <plurals name="library_bulk_removed">
+        <item quantity="one">%d brano rimosso</item>
+        <item quantity="other">%d brani rimossi</item>
+    </plurals>
+    <plurals name="library_excluded_count">
+        <item quantity="one">%d brano escluso</item>
+        <item quantity="other">%d brani esclusi</item>
+    </plurals>
+    <plurals name="library_scan_unavailable">
+        <item quantity="one">%d brano di playlist non è più sul dispositivo</item>
+        <item quantity="other">%d brani di playlist non sono più sul dispositivo</item>
+    </plurals>
+</resources>

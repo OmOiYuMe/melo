@@ -1,9 +1,9 @@
-param([string]$Version = '1.0.0', [switch]$Tv)
+param([string]$Version = '1.0.0', [switch]$Tv, [switch]$Island)
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location -LiteralPath $projectRoot
-$flavor = if ($Tv) { 'tv' } else { 'phone' }
-$applicationId = if ($Tv) { 'in.melo.tv' } else { 'in.melo' }
+$flavor = if ($Tv) { 'tv' } elseif ($Island) { 'island' } else { 'phone' }
+$applicationId = if ($Tv) { 'in.melo.tv' } elseif ($Island) { 'com.netease.cloudmusic' } else { 'in.melo' }
 $releaseDir = Join-Path $projectRoot "app/build/outputs/apk/$flavor/release"
 $metadata = Get-Content -LiteralPath (Join-Path $releaseDir 'output-metadata.json') -Raw | ConvertFrom-Json
 if ($metadata.applicationId -ne $applicationId -or $metadata.elements[0].versionName -ne $Version) {
@@ -23,7 +23,7 @@ $certificate = & (Join-Path $buildTools.FullName 'apksigner.bat') verify --verbo
 if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
 $dist = Join-Path $projectRoot 'dist'
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
-$name = if ($Tv) { "Melo-TV-v$Version.apk" } else { "Melo-v$Version.apk" }
+$name = if ($Tv) { "Melo-TV-v$Version.apk" } elseif ($Island) { "Melo-Island-v$Version.apk" } else { "Melo-v$Version.apk" }
 $target = Join-Path $dist $name
 Copy-Item -LiteralPath $apk -Destination $target
 $checksum = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()

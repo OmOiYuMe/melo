@@ -48,8 +48,8 @@ android {
         applicationId = providers.gradleProperty("meloTestApplicationId").getOrElse("in.melo")
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.4.1"
+        versionCode = 12
+        versionName = "1.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // A fork must never offer the upstream APK as an update.
         buildConfigField("String", "UPDATE_REPOSITORY", "\"$updateRepository\"")
@@ -139,11 +139,14 @@ android {
  */
 // The Firebase project knows only the phone app, so the TV app is built without Firebase's
 // resources; analytics then stays off on TV, which the app already allows for. The island app
-// has a package name of its own too, and is built the same way.
+// has a package name of its own too: it gets Firebase only when app/google-services.json (or
+// app/src/island/google-services.json) holds an Android client for com.netease.cloudmusic, and is otherwise built the same way.
+val islandFirebase = file("src/island/google-services.json").isFile ||
+    file("google-services.json").takeIf { it.isFile }?.readText()?.contains("\"com.netease.cloudmusic\"") == true
 tasks.configureEach {
-    if (name.contains("TvDebug") || name.contains("TvRelease") || name.contains("IslandDebug") || name.contains("IslandRelease")) {
-        if (name.contains("GoogleServices")) enabled = false
-    }
+    val withoutFirebase = name.contains("TvDebug") || name.contains("TvRelease") ||
+        (!islandFirebase && (name.contains("IslandDebug") || name.contains("IslandRelease")))
+    if (withoutFirebase && name.contains("GoogleServices")) enabled = false
 }
 
 val newPipeExtractorRaw: Configuration by configurations.creating {

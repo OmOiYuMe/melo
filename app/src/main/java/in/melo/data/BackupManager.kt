@@ -31,7 +31,7 @@ import org.json.JSONObject
 
 /**
  * What a backup holds: settings, pins, local playlists with their cover pictures, search history,
- * equalizer, liked YouTube Music tracks and followed artists, add-ons,
+ * equalizer, the Library's arrangement, liked YouTube Music tracks and followed artists, add-ons,
  * listening history and the places kept in audiobooks. Sections a backup lacks leave this phone's
  * as they are. It never holds an account's session (Spotify, YouTube, Discord, scrobbling), nor
  * any audio.
@@ -40,6 +40,8 @@ class BackupManager(
     context: Context,
     private val pins: PinnedStore,
     private val playlists: LocalPlaylistStore,
+    /** Playlist order, source filters, excluded folders, hidden songs and folder playlists. */
+    private val library: LibraryPrefsStore? = null,
     /** The YouTube Music tracks liked and artists followed on this device, and a way to put them back. */
     private val deviceLikes: DeviceLikes? = null,
     private val history: ListeningHistoryStore? = null,
@@ -73,6 +75,7 @@ class BackupManager(
             .put("playlistCovers", covers)
             .put("searchHistory", JSONArray(encodePins(searchHistory)))
             .put("equalizer", equalizer)
+            .apply { library?.let { put("library", JSONObject(encodeLibraryPrefs(it.prefs.value))) } }
             .apply {
                 deviceLikes?.read?.invoke()?.let { (likes, artists) ->
                     put("youTubeLikes", JSONArray(encodePins(likes))).put("youTubeArtists", JSONArray(encodePins(artists)))
@@ -123,6 +126,8 @@ class BackupManager(
         restoredAddons?.let { AddonStore.get(app).replaceAll(it) }
         restoredBooks?.let { AudiobookProgress.restore(app, it) }
         restoredHistory?.let { history?.replaceAll(it) }
+        // Backups from before the Library kept its arrangement leave the current one alone.
+        root.optJSONObject("library")?.let { saved -> library?.update { decodeLibraryPrefs(saved.toString()) } }
         root.optJSONObject("equalizer")?.let { equalizer ->
             app.equalizerDataStore.edit { store ->
                 store.clear()

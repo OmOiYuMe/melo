@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_display_custom_order">Custom Order</string>
+    <string name="library_sort_filter_title">Sort and filter</string>
+    <string name="library_source_spotify">Spotify</string>
+    <string name="library_source_youtube">YouTube Music</string>
+    <string name="library_source_local">Local</string>
+    <string name="library_source_multi">Multi-Service</string>
+    <string name="library_filter_all">All sources</string>
+    <string name="library_filter_active">Only %1$s</string>
+    <string name="library_filter_clear">Show all sources</string>
+    <string name="library_filter_empty_title">Nothing from these sources</string>
+    <string name="library_filter_empty_body">Pick other sources or show them all.</string>
+    <string name="library_more">More</string>
+    <string name="library_select">Select songs</string>
+    <string name="library_select_all">Select all</string>
+    <string name="library_select_none">Deselect all</string>
+    <string name="library_select_done">Done</string>
+    <string name="library_bulk_add_playlist">Add to playlist</string>
+    <string name="library_bulk_queue">Queue</string>
+    <string name="library_bulk_download">Download</string>
+    <string name="library_bulk_hide">Hide</string>
+    <string name="library_bulk_remove_liked">Unlike</string>
+    <string name="library_bulk_remove_download">Remove download</string>
+    <string name="library_bulk_nothing_to_download">These songs are already downloaded or on this device</string>
+    <string name="library_refresh_all">Refresh all</string>
+    <string name="library_refresh_spotify">Refresh Spotify</string>
+    <string name="library_refresh_youtube">Refresh YouTube Music</string>
+    <string name="library_rescan">Rescan device</string>
+    <string name="library_new_folder_playlist">Playlist from a folder</string>
+    <string name="library_settings_entry">Library settings</string>
+    <string name="library_status_refreshing">Refreshing %1$s…</string>
+    <string name="library_status_scanning">Scanning this device…</string>
+    <string name="library_status_done">Your Library is up to date</string>
+    <string name="library_scan_changes">Scan done · %1$d new · %2$d removed</string>
+    <string name="library_reorder_hint">Drag the handles to arrange your playlists</string>
+    <string name="library_folder_badge">Folder</string>
+    <string name="folder_playlist_exists">“%1$s” already follows this folder</string>
+    <string name="folder_playlist_excluded">This folder is excluded from your Library. Include it again in Library settings first.</string>
+    <string name="settings_library_title">Library</string>
+    <string name="settings_library_subtitle">Excluded folders, hidden songs, rescan</string>
+    <string name="library_excluded_title">Excluded folders</string>
+    <string name="library_excluded_footer">Music in these folders, and in the folders inside them, stays out of your Library. Files are never changed or deleted.</string>
+    <string name="library_excluded_add">Exclude a folder</string>
+    <string name="library_excluded_none">No folders are excluded</string>
+    <string name="library_excluded_empty">No music here right now</string>
+    <string name="library_excluded_unavailable">Unavailable · storage not connected</string>
+    <string name="library_excluded_include">Include again</string>
+    <string name="library_excluded_covered">Already excluded through %1$s</string>
+    <string name="library_excluded_merged">Excluded. Folders inside it were merged into it.</string>
+    <string name="library_excluded_unsupported">Pick a folder on this device or its SD card</string>
+    <string name="library_hidden_title">Hidden songs</string>
+    <string name="library_hidden_footer">Hidden songs stay out of your Library lists. They still play in playlists, albums and search.</string>
+    <string name="library_hidden_none">No hidden songs</string>
+    <string name="library_hidden_show">Show again</string>
+    <string name="library_hidden_show_all">Show all again</string>
+    <string name="library_rescan_title">Device music</string>
+    <string name="library_rescan_footer">Melo picks up new and deleted files by itself. Rescan to read every file again now.</string>
+    <plurals name="library_selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="library_bulk_queued">
+        <item quantity="one">%d song added to the queue</item>
+        <item quantity="other">%d songs added to the queue</item>
+    </plurals>
+    <plurals name="library_bulk_downloading">
+        <item quantity="one">Downloading %d song</item>
+        <item quantity="other">Downloading %d songs</item>
+    </plurals>
+    <plurals name="library_bulk_hidden">
+        <item quantity="one">%d song hidden from your Library</item>
+        <item quantity="other">%d songs hidden from your Library</item>
+    </plurals>
+    <plurals name="library_bulk_removed">
+        <item quantity="one">%d song removed</item>
+        <item quantity="other">%d songs removed</item>
+    </plurals>
+    <plurals name="library_excluded_count">
+        <item quantity="one">%d song excluded</item>
+        <item quantity="other">%d songs excluded</item>
+    </plurals>
+    <plurals name="library_scan_unavailable">
+        <item quantity="one">%d playlist song is no longer on this device</item>
+        <item quantity="other">%d playlist songs are no longer on this device</item>
+    </plurals>
+</resources>

@@ -45,6 +45,8 @@ internal fun SpotifyPlaylistEditor(
     model: MeloModel,
     playlist: Music? = null,
     initialItem: Music? = null,
+    /** Tracks picked together; they go in instead of [initialItem]'s. */
+    initialTracks: List<Music>? = null,
     onDismiss: () -> Unit,
     onSaved: (Music?) -> Unit = {},
 ) {
@@ -58,7 +60,7 @@ internal fun SpotifyPlaylistEditor(
     val signedIn = discovery.spotifyEnabled
     val google by model.youTubeAccount.collectAsState()
     // A YouTube Music playlist only takes YouTube Music tracks.
-    val youTubeAllowed = playlist == null && google != null && (initialItem == null || initialItem.id.startsWith("ytm:"))
+    val youTubeAllowed = playlist == null && google != null && (initialTracks?.all { it.id.startsWith("ytm:") } ?: (initialItem == null || initialItem.id.startsWith("ytm:")))
     var destination by remember { mutableStateOf(if (signedIn) PlaylistKind.Spotify else PlaylistKind.MultiService) }
     val local = destination == PlaylistKind.MultiService
     val youTube = destination == PlaylistKind.YouTubeMusic
@@ -117,7 +119,7 @@ internal fun SpotifyPlaylistEditor(
                     try {
                         // Read and normalize the selected image before creating anything remotely.
                         val jpeg = if (image != null) withContext(Dispatchers.IO) { playlistJpeg(context, checkNotNull(image)) } else null
-                        val tracks = initialItem?.let { model.tracksOf(it) }.orEmpty()
+                        val tracks = initialTracks ?: initialItem?.let { model.tracksOf(it) }.orEmpty()
                         if (local) {
                             val created = model.localPlaylistStore.create(name.trim())
                             if (tracks.isNotEmpty()) model.localPlaylistStore.add(created.id, tracks)

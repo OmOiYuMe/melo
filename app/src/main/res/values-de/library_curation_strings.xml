@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_display_custom_order">Eigene Reihenfolge</string>
+    <string name="library_sort_filter_title">Sortieren und filtern</string>
+    <string name="library_source_spotify">Spotify</string>
+    <string name="library_source_youtube">YouTube Music</string>
+    <string name="library_source_local">Lokal</string>
+    <string name="library_source_multi">Multi-Dienst</string>
+    <string name="library_filter_all">Alle Quellen</string>
+    <string name="library_filter_active">Nur %1$s</string>
+    <string name="library_filter_clear">Alle Quellen zeigen</string>
+    <string name="library_filter_empty_title">Nichts aus diesen Quellen</string>
+    <string name="library_filter_empty_body">Wähle andere Quellen oder zeige alle.</string>
+    <string name="library_more">Mehr</string>
+    <string name="library_select">Titel auswählen</string>
+    <string name="library_select_all">Alle auswählen</string>
+    <string name="library_select_none">Auswahl aufheben</string>
+    <string name="library_select_done">Fertig</string>
+    <string name="library_bulk_add_playlist">Zur Playlist</string>
+    <string name="library_bulk_queue">Warteschlange</string>
+    <string name="library_bulk_download">Download</string>
+    <string name="library_bulk_hide">Ausblenden</string>
+    <string name="library_bulk_remove_liked">Nicht mehr mögen</string>
+    <string name="library_bulk_remove_download">Download entfernen</string>
+    <string name="library_bulk_nothing_to_download">Diese Titel sind schon geladen oder auf dem Gerät</string>
+    <string name="library_refresh_all">Alles aktualisieren</string>
+    <string name="library_refresh_spotify">Spotify aktualisieren</string>
+    <string name="library_refresh_youtube">YouTube Music aktualisieren</string>
+    <string name="library_rescan">Gerät neu durchsuchen</string>
+    <string name="library_new_folder_playlist">Playlist aus Ordner</string>
+    <string name="library_settings_entry">Mediathek-Einstellungen</string>
+    <string name="library_status_refreshing">%1$s wird aktualisiert…</string>
+    <string name="library_status_scanning">Gerät wird durchsucht…</string>
+    <string name="library_status_done">Deine Mediathek ist aktuell</string>
+    <string name="library_scan_changes">Fertig · %1$d neu · %2$d entfernt</string>
+    <string name="library_reorder_hint">Ziehe die Griffe, um deine Playlists zu ordnen</string>
+    <string name="library_folder_badge">Ordner</string>
+    <string name="folder_playlist_exists">„%1$s“ folgt diesem Ordner bereits</string>
+    <string name="folder_playlist_excluded">Dieser Ordner ist aus der Mediathek ausgeschlossen. Nimm ihn zuerst in den Mediathek-Einstellungen wieder auf.</string>
+    <string name="settings_library_title">Mediathek</string>
+    <string name="settings_library_subtitle">Ausgeschlossene Ordner, ausgeblendete Titel, Scan</string>
+    <string name="library_excluded_title">Ausgeschlossene Ordner</string>
+    <string name="library_excluded_footer">Musik in diesen Ordnern und ihren Unterordnern bleibt aus der Mediathek. Dateien werden nie geändert oder gelöscht.</string>
+    <string name="library_excluded_add">Ordner ausschließen</string>
+    <string name="library_excluded_none">Keine Ordner ausgeschlossen</string>
+    <string name="library_excluded_empty">Hier ist gerade keine Musik</string>
+    <string name="library_excluded_unavailable">Nicht verfügbar · Speicher nicht verbunden</string>
+    <string name="library_excluded_include">Wieder aufnehmen</string>
+    <string name="library_excluded_covered">Schon über %1$s ausgeschlossen</string>
+    <string name="library_excluded_merged">Ausgeschlossen. Ordner darin wurden zusammengeführt.</string>
+    <string name="library_excluded_unsupported">Wähle einen Ordner auf dem Gerät oder der SD-Karte</string>
+    <string name="library_hidden_title">Ausgeblendete Titel</string>
+    <string name="library_hidden_footer">Ausgeblendete Titel fehlen in den Mediathek-Listen. In Playlists, Alben und der Suche laufen sie weiter.</string>
+    <string name="library_hidden_none">Keine ausgeblendeten Titel</string>
+    <string name="library_hidden_show">Wieder zeigen</string>
+    <string name="library_hidden_show_all">Alle wieder zeigen</string>
+    <string name="library_rescan_title">Musik auf dem Gerät</string>
+    <string name="library_rescan_footer">Melo erkennt neue und gelöschte Dateien selbst. Durchsuche neu, um jetzt alles neu zu lesen.</string>
+    <plurals name="library_selected_count">
+        <item quantity="one">%d ausgewählt</item>
+        <item quantity="other">%d ausgewählt</item>
+    </plurals>
+    <plurals name="library_bulk_queued">
+        <item quantity="one">%d Titel zur Warteschlange</item>
+        <item quantity="other">%d Titel zur Warteschlange</item>
+    </plurals>
+    <plurals name="library_bulk_downloading">
+        <item quantity="one">%d Titel wird geladen</item>
+        <item quantity="other">%d Titel werden geladen</item>
+    </plurals>
+    <plurals name="library_bulk_hidden">
+        <item quantity="one">%d Titel ausgeblendet</item>
+        <item quantity="other">%d Titel ausgeblendet</item>
+    </plurals>
+    <plurals name="library_bulk_removed">
+        <item quantity="one">%d Titel entfernt</item>
+        <item quantity="other">%d Titel entfernt</item>
+    </plurals>
+    <plurals name="library_excluded_count">
+        <item quantity="one">%d Titel ausgeschlossen</item>
+        <item quantity="other">%d Titel ausgeschlossen</item>
+    </plurals>
+    <plurals name="library_scan_unavailable">
+        <item quantity="one">%d Playlist-Titel ist nicht mehr auf dem Gerät</item>
+        <item quantity="other">%d Playlist-Titel sind nicht mehr auf dem Gerät</item>
+    </plurals>
+</resources>
