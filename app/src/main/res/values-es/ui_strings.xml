@@ -542,7 +542,7 @@
     <string name="player_remove_from_liked">Quitar de Me gusta</string>
     <string name="settings_download_quality_wifi_title">Calidad de descarga con Wi-Fi</string>
     <string name="settings_download_quality_mobile_title">Calidad de descarga con datos móviles</string>
-    <string name="settings_download_quality_description">Se aplica a las pistas que descargues a partir de ahora. Baja guarda unos 50 kbit/s y Normal hasta 128 kbit/s. Alta guarda el mejor stream disponible. Sin pérdida guarda el archivo de un complemento que permite descargas, si Transmisión directa de origen está activada y el complemento tiene la pista; si no, Alta.</string>
+    <string name="settings_download_quality_description">Se aplica a las pistas que descargues a partir de ahora. Baja guarda unos 50 kbit/s y Normal hasta 128 kbit/s. Alta guarda el mejor stream disponible. Sin pérdida guarda el archivo de un complemento que permite descargas, si el complemento tiene la pista; si no, Alta.</string>
     <string name="auto_empty_playlists">Tus playlists aparecen aquí</string>
     <string name="auto_empty_albums">Tus álbumes guardados aparecen aquí</string>
     <string name="auto_empty_downloads">Las canciones descargadas aparecen aquí</string>

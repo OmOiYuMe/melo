@@ -210,6 +210,7 @@ fun AudioPipelineDialog(onDismiss: () -> Unit) {
                             AudioPipeline.SourceKind.None -> dash
                             AudioPipeline.SourceKind.YouTube -> stringResource(R.string.pipeline_source_youtube)
                             AudioPipeline.SourceKind.Device -> stringResource(R.string.pipeline_source_device)
+                            AudioPipeline.SourceKind.Downloaded -> stringResource(R.string.pipeline_source_downloaded)
                             // Some add-ons put account details after their name; the name is enough here.
                             AudioPipeline.SourceKind.Addon -> pipeline.addonName?.substringBefore(" · ")?.trim()
                                 ?.ifEmpty { null }

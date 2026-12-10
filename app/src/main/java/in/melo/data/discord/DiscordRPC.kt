@@ -107,7 +107,9 @@ class DiscordRPC(
         }
 
         setActivity(
-            name = activityName.ifEmpty { appName() },
+            // Discord's status line is the activity's name, so leading with the song puts it there:
+            // "Melo · Song" in the member list and over the card, as the details line stays the title.
+            name = activityName.ifEmpty { appName() }.let { if (useDetails) "$it · ${track.title}" else it },
             details = titleWithRate,
             state = track.artist,
             detailsUrl = watch,
@@ -123,7 +125,7 @@ class DiscordRPC(
             smallText = null,
             buttons = buttonsList.ifEmpty { null },
             type = type,
-            statusDisplayType = if (useDetails) StatusDisplayType.DETAILS else StatusDisplayType.STATE,
+            statusDisplayType = if (useDetails) StatusDisplayType.NAME else StatusDisplayType.STATE,
             since = currentTime,
             startTime = calculatedStartTime,
             endTime = currentTime + adjustedRemainingDuration,

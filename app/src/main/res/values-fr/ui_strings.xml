@@ -542,7 +542,7 @@
     <string name="player_remove_from_liked">Retirer des titres likés</string>
     <string name="settings_download_quality_wifi_title">Qualité de téléchargement sur Wi-Fi</string>
     <string name="settings_download_quality_mobile_title">Qualité de téléchargement sur données mobiles</string>
-    <string name="settings_download_quality_description">S’applique aux titres téléchargés à partir de maintenant. Basse garde environ 50 kbit/s et Normale jusqu’à 128 kbit/s. Élevée garde le meilleur flux disponible. Sans perte garde le fichier d’un module qui autorise les téléchargements, si Lecture directe depuis la source est activée et que le module a le titre ; sinon, Élevée.</string>
+    <string name="settings_download_quality_description">S’applique aux titres téléchargés à partir de maintenant. Basse garde environ 50 kbit/s et Normale jusqu’à 128 kbit/s. Élevée garde le meilleur flux disponible. Sans perte garde le fichier d’un module qui autorise les téléchargements, si le module a le titre ; sinon, Élevée.</string>
     <string name="auto_empty_playlists">Vos playlists apparaissent ici</string>
     <string name="auto_empty_albums">Vos albums enregistrés apparaissent ici</string>
     <string name="auto_empty_downloads">Les titres téléchargés apparaissent ici</string>

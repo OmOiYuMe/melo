@@ -50,8 +50,9 @@ enum class AudioQuality(val key: String) {
             else of(settings.streamingQualityWifi, WifiDefault)
 
         /**
-         * Downloads keep the YouTube Music file. At Lossless, with Direct Source Stream on, they keep
-         * an add-on's file instead when an add-on that allows downloads holds the recording.
+         * Downloads keep the YouTube Music file. At Lossless they keep an add-on's file instead when
+         * an add-on that allows downloads holds the recording, whatever Direct Source Stream is set to:
+         * that switch is for streaming, and a download is asked for its quality by this setting alone.
          */
         val DownloadRungs = listOf(LOW, NORMAL, HIGH, LOSSLESS)
         val DownloadDefault = HIGH

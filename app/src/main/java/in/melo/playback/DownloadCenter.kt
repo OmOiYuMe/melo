@@ -279,7 +279,7 @@ object DownloadCenter {
             // allows downloads and holds the recording supplies the file instead.
             val settings = `in`.melo.data.preferences.SettingsStore.get(context).settings.value
             val quality = `in`.melo.data.AudioQuality.currentDownload(context, settings)
-            val addonFile = addonFileFor(context, track, quality == `in`.melo.data.AudioQuality.LOSSLESS && settings.directSourceStream)
+            val addonFile = addonFileFor(context, track, quality == `in`.melo.data.AudioQuality.LOSSLESS)
             val request = if (addonFile != null) {
                 DownloadRequest.Builder(track.id, android.net.Uri.parse(addonFile.stream.url))
                     .setCustomCacheKey(addonFileKey(addonFile.addonId, track.id))

@@ -581,7 +581,7 @@ private fun currentAudioFormat(context: android.content.Context, player: Player,
             ?: track?.quality?.takeUnless { isLosslessMime(format.sampleMimeType) }
                 ?.let(STATED_KBPS::find)?.groupValues?.get(1)?.toIntOrNull()?.times(1000)
     }
-    return `in`.melo.data.audioQualityLabel(format.sampleMimeType, format.sampleRate.takeIf { it > 0 }, bitrate)
+    return `in`.melo.data.audioQualityLabel(format.sampleMimeType, format.sampleRate.takeIf { it > 0 }, `in`.melo.data.plausibleBitrate(format.sampleMimeType, bitrate))
 }
 
 /** The add-on copy's bitrate: the one it states, or its size in the add-on cache over the track's length. */

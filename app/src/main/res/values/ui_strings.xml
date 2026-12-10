@@ -542,7 +542,7 @@
     <string name="player_remove_from_liked">Remove from Liked songs</string>
     <string name="settings_download_quality_wifi_title">Download quality on Wi-Fi</string>
     <string name="settings_download_quality_mobile_title">Download quality on mobile data</string>
-    <string name="settings_download_quality_description">Applies to tracks downloaded from now on. Low keeps about 50 kbit/s and Normal up to 128 kbit/s. High keeps the best stream available. Lossless keeps the file of an add-on that allows downloads, when Direct Source Stream is on and the add-on holds the track; otherwise it keeps High.</string>
+    <string name="settings_download_quality_description">Applies to tracks downloaded from now on. Low keeps about 50 kbit/s and Normal up to 128 kbit/s. High keeps the best stream available. Lossless keeps the file of an add-on that allows downloads, when the add-on holds the track; otherwise it keeps High.</string>
     <string name="auto_empty_playlists">Your playlists appear here</string>
     <string name="auto_empty_albums">Your saved albums appear here</string>
     <string name="auto_empty_downloads">Downloaded songs appear here</string>

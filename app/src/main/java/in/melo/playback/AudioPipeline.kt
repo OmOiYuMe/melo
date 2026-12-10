@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.update
  * not the track, and are read where they are shown.
  */
 internal object AudioPipeline {
-    enum class SourceKind { None, YouTube, Addon, Device }
+    enum class SourceKind { None, YouTube, Addon, Device, Downloaded }
 
     data class Snapshot(
         val sourceKind: SourceKind = SourceKind.None,
@@ -145,8 +145,13 @@ internal class AudioPipelineTracker(private val context: android.content.Context
         val uri = item?.localConfiguration?.uri
         val addon: ResolvedStream? = id?.let { AddonPlayback.served[it] }
             ?: if (id != null && LosslessUpgrade.isMarked(uri)) LosslessUpgrade.streamFor(id) else null
+        // A download plays from the file it was kept as, whatever served the track while it streamed.
+        val downloaded = id != null && runCatching {
+            DownloadCenter.manager(context).downloadIndex.getDownload(id)?.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED
+        }.getOrDefault(false)
         val kind = when {
             item == null -> AudioPipeline.SourceKind.None
+            downloaded -> AudioPipeline.SourceKind.Downloaded
             addon != null -> AudioPipeline.SourceKind.Addon
             uri?.scheme == "content" || uri?.scheme == "file" -> AudioPipeline.SourceKind.Device
             else -> AudioPipeline.SourceKind.YouTube
@@ -154,7 +159,7 @@ internal class AudioPipelineTracker(private val context: android.content.Context
         val format = addon?.format
         AudioPipeline.update {
             it.copy(
-                sourceKind = kind, addonName = addon?.addonName,
+                sourceKind = kind, addonName = addon?.addonName.takeIf { !downloaded },
                 claimedBitDepth = format?.bitDepth, claimedLossless = format?.isLossless,
             )
         }
@@ -171,7 +176,7 @@ internal class AudioPipelineTracker(private val context: android.content.Context
         // The source can change under the same item: an upgrade swaps the stream in place.
         source(player.currentMediaItem)
         lastFormat = format
-        val kbps = kbpsOf(format)
+        val kbps = kbpsOf(format)?.let { `in`.melo.data.plausibleBitrate(format.sampleMimeType, it * 1000) }?.div(1000)
         AudioPipeline.update {
             it.copy(
                 mimeType = format.sampleMimeType, containerMimeType = format.containerMimeType,
@@ -193,6 +198,12 @@ internal class AudioPipelineTracker(private val context: android.content.Context
     private fun kbpsOf(format: Format): Int? {
         listOf(format.bitrate, format.averageBitrate, format.peakBitrate).firstOrNull { it > 0 }?.let { return it / 1000 }
         val id = player.currentMediaItem?.mediaId ?: return null
+        // A download is a file on the device: its size over the track's length.
+        if (AudioPipeline.current.value.sourceKind == AudioPipeline.SourceKind.Downloaded) {
+            val bytes = runCatching { DownloadCenter.manager(context).downloadIndex.getDownload(id)?.bytesDownloaded }.getOrNull()
+            val durationMs = player.duration.takeIf { it > 0 } ?: return null
+            return bytes?.takeIf { it > 0 }?.let { `in`.melo.data.fileBitrate(0, it, durationMs) }?.let { it / 1000 }
+        }
         AddonPlayback.served[id]?.let { addon ->
             addon.format.kbps?.takeIf { it > 0 }?.let { return it }
             // The copy's size in the add-on cache over the track's length.
@@ -215,7 +226,7 @@ internal class AudioPipelineTracker(private val context: android.content.Context
     /** The size and duration a bitrate is worked out from arrive after the format does. */
     private fun refreshBitrate() {
         val format = lastFormat ?: return
-        val kbps = kbpsOf(format) ?: return
+        val kbps = kbpsOf(format)?.let { `in`.melo.data.plausibleBitrate(format.sampleMimeType, it * 1000) }?.div(1000) ?: return
         if (AudioPipeline.current.value.bitrateKbps != kbps) AudioPipeline.update { it.copy(bitrateKbps = kbps) }
     }
 

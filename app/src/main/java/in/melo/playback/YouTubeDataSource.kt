@@ -116,9 +116,30 @@ internal object YouTubeServed {
     /** The stream's size in bytes, when YouTube gave it. */
     val bytes = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
-    /** The stream's average bitrate, its size over [durationMs]; the stated peak when the size is unknown. */
-    fun averageKbps(id: String, durationMs: Long): Int? =
-        bytes[id]?.takeIf { it > 0 && durationMs > 0 }?.let { (it * 8 / durationMs).toInt() } ?: kbps[id]
+    /**
+     * What the stream just opened states of itself. Both are replaced together: a size left over from an
+     * earlier stream of the same track (another format, or a capped copy) would be divided by this
+     * one's length and read as a bitrate it never had.
+     */
+    fun record(id: String, kbps: Long, bytes: Long) {
+        if (kbps > 0) this.kbps[id] = kbps.toInt() else this.kbps.remove(id)
+        if (bytes > 0) this.bytes[id] = bytes else this.bytes.remove(id)
+    }
+
+    /**
+     * The stream's average bitrate, its size over [durationMs]; the stated peak when the size is unknown.
+     * An average cannot exceed the peak the stream states, so one that does comes from a size or a
+     * length that is not this stream's, and the stated peak stands in.
+     */
+    fun averageKbps(id: String, durationMs: Long): Int? {
+        val peak = kbps[id]
+        val average = bytes[id]?.takeIf { it > 0 && durationMs > 0 }?.let { (it * 8 / durationMs).toInt() }
+        return when {
+            average == null -> peak
+            peak != null && average > peak * 5 / 4 -> peak
+            else -> average
+        }
+    }
 }
 
 @UnstableApi
@@ -193,8 +214,7 @@ internal class YouTubeDataSource private constructor(private val context: Contex
                 openDelegate(current)
                 // Only the full stream is the track's file; a capped one stays out of the index.
                 if (resourceEnd != UNSET && ceiling == null) AudioIndex.get(context).attachDirectFile(trackId, AudioFileRecord(YouTubeUris.fileHex(trackId), resourceEnd, ""))
-                if (current.bitrate > 0) YouTubeServed.kbps[trackId] = (current.bitrate / 1000).toInt()
-                if (current.contentLength > 0) YouTubeServed.bytes[trackId] = current.contentLength
+                YouTubeServed.record(trackId, current.bitrate / 1000, current.contentLength)
                 opened = true
                 transferStarted(dataSpec)
                 val end = knownEnd()
@@ -313,8 +333,7 @@ internal class YouTubeDataSource private constructor(private val context: Contex
                 found.loudnessDb?.let { TrackLoudness.rememberYouTube(videoId, it.toFloat()) }
                 if (resourceEnd != UNSET && ceiling == null) AudioIndex.get(context).attachDirectFile(trackId, AudioFileRecord(YouTubeUris.fileHex(trackId), resourceEnd, ""))
                 if (asAccount && !known) YouTubeMusic.rememberNeedsAccount(videoId)
-                if (current.bitrate > 0) YouTubeServed.kbps[trackId] = (current.bitrate / 1000).toInt()
-                if (current.contentLength > 0) YouTubeServed.bytes[trackId] = current.contentLength
+                YouTubeServed.record(trackId, current.bitrate / 1000, current.contentLength)
                 opened = true
                 transferStarted(dataSpec)
                 val end = knownEnd()

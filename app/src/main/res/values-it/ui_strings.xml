@@ -542,7 +542,7 @@
     <string name="player_remove_from_liked">Rimuovi dai brani che ti piacciono</string>
     <string name="settings_download_quality_wifi_title">Qualità di download in Wi-Fi</string>
     <string name="settings_download_quality_mobile_title">Qualità di download con dati mobili</string>
-    <string name="settings_download_quality_description">Vale per i brani scaricati da ora in poi. Bassa mantiene circa 50 kbit/s e Normale fino a 128 kbit/s. Alta mantiene il miglior stream disponibile. Lossless mantiene il file di un componente aggiuntivo che consente i download, se Flusso da fonte diretta è attivo e il componente ha il brano; altrimenti Alta.</string>
+    <string name="settings_download_quality_description">Vale per i brani scaricati da ora in poi. Bassa mantiene circa 50 kbit/s e Normale fino a 128 kbit/s. Alta mantiene il miglior stream disponibile. Lossless mantiene il file di un componente aggiuntivo che consente i download, se il componente ha il brano; altrimenti Alta.</string>
     <string name="auto_empty_playlists">Le tue playlist appaiono qui</string>
     <string name="auto_empty_albums">I tuoi album salvati appaiono qui</string>
     <string name="auto_empty_downloads">I brani scaricati appaiono qui</string>

@@ -565,6 +565,7 @@
     <string name="pipeline_system_mixer">Mezclador del sistema</string>
     <string name="pipeline_source_youtube">YouTube Music</string>
     <string name="pipeline_source_device">En este dispositivo</string>
+    <string name="pipeline_source_downloaded">Descargada</string>
     <string name="pipeline_source_addon">%1$s (complemento)</string>
     <string name="pipeline_route_speaker">Altavoz del teléfono</string>
     <string name="pipeline_route_wired">Por cable</string>

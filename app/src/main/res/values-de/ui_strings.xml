@@ -540,7 +540,7 @@
     <string name="player_remove_from_liked">Aus Lieblingssongs entfernen</string>
     <string name="settings_download_quality_wifi_title">Downloadqualität im WLAN</string>
     <string name="settings_download_quality_mobile_title">Downloadqualität über mobile Daten</string>
-    <string name="settings_download_quality_description">Gilt für ab jetzt heruntergeladene Titel. Niedrig behält etwa 50 kbit/s, Normal bis zu 128 kbit/s. Hoch behält den besten verfügbaren Stream. Lossless behält die Datei eines Add-ons, das Downloads erlaubt, wenn Direkter Quellen-Stream an ist und das Add-on den Titel hat; sonst Hoch.</string>
+    <string name="settings_download_quality_description">Gilt für ab jetzt heruntergeladene Titel. Niedrig behält etwa 50 kbit/s, Normal bis zu 128 kbit/s. Hoch behält den besten verfügbaren Stream. Lossless behält die Datei eines Add-ons, das Downloads erlaubt, wenn das Add-on den Titel hat; sonst Hoch.</string>
     <string name="auto_empty_playlists">Deine Playlists erscheinen hier</string>
     <string name="auto_empty_albums">Deine gespeicherten Alben erscheinen hier</string>
     <string name="auto_empty_downloads">Heruntergeladene Songs erscheinen hier</string>

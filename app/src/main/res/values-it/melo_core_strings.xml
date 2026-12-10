@@ -565,6 +565,7 @@
     <string name="pipeline_system_mixer">Mixer di sistema</string>
     <string name="pipeline_source_youtube">YouTube Music</string>
     <string name="pipeline_source_device">Su questo dispositivo</string>
+    <string name="pipeline_source_downloaded">Scaricato</string>
     <string name="pipeline_source_addon">%1$s (estensione)</string>
     <string name="pipeline_route_speaker">Altoparlante telefono</string>
     <string name="pipeline_route_wired">Cablata</string>

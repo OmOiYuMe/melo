@@ -40,6 +40,17 @@ fun isLocalTrackId(id: String): Boolean = id.startsWith(LOCAL_TRACK_PREFIX) || i
 /** A multi-service playlist: stored on this device, it holds tracks of every source. */
 val Music.isLocalPlaylist: Boolean get() = id.startsWith(LOCAL_PLAYLIST_PREFIX)
 
+/**
+ * [bitrateBps] when a [mimeType] stream could really run that fast, else null. A bitrate worked out
+ * from a file's size can be another file's (a cached copy of a lossless cut under the same address),
+ * and no lossy codec reaches 640 kbps: such a figure belongs to something else and is dropped.
+ */
+fun plausibleBitrate(mimeType: String?, bitrateBps: Int?): Int? {
+    val bps = bitrateBps?.takeIf { it > 0 } ?: return null
+    val lossy = mimeType?.lowercase()?.let { m -> listOf("opus", "vorbis", "aac", "mp4a", "mpeg", "mp3").any { it in m } } == true
+    return if (lossy && bps > 640_000) null else bps
+}
+
 /** "FLAC · 44.1 kHz · 1012 kbps", leaving out whatever is unknown. */
 fun audioQualityLabel(mimeType: String?, sampleRateHz: Int?, bitrateBps: Int?): String = listOfNotNull(
     mimeType?.substringAfter('/')?.substringBefore(';')?.takeIf { it.isNotBlank() }?.let(::audioFormatName),

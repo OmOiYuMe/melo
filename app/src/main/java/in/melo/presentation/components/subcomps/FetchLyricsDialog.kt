@@ -255,7 +255,7 @@ private fun IdleContent(
 @Composable
 private fun LoadingContent() {
     Column(
-        modifier = Modifier.padding(vertical = 32.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         MeloSpinner(modifier = Modifier.size(48.dp))
