@@ -1001,8 +1001,7 @@ fun FullPlayerContent(
             headerArtistInk = lyricsInk.copy(alpha = 0.62f),
         )
     }
-    // The AutoMix overview, over the player and its lyrics, opened by "Mixing" or the ⋮ sheet.
-    MixViewOverlay()
+    // The AutoMix overview is not drawn here: it is mounted by the sheet after the queue, so it lies over it.
     }
 
     if (showOutputSheet) {

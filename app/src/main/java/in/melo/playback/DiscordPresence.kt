@@ -12,6 +12,8 @@ import android.content.Context
 import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.Tracks
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import `in`.melo.data.NetworkMonitor
@@ -62,6 +64,11 @@ internal class DiscordPresence(
 
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
             if (reason == Player.DISCONTINUITY_REASON_SEEK && player.isPlaying) push()
+        }
+
+        // The stream's format is known a moment after the track starts.
+        override fun onTracksChanged(tracks: Tracks) {
+            if (player.isPlaying && settings.settings.value.discordShowAudioQuality) push()
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -183,8 +190,19 @@ internal class DiscordPresence(
         updateJob = scope.launch(Dispatchers.IO) { runCatching { current.close() } }
     }
 
-    /** The measured format line, for lossless streams only. Lossy streams show none. */
-    private fun discordAudioQualityLine(): String? = null
+    /** The playing stream's format: "Lossless · FLAC · 44.1 kHz", or "OPUS · 48.0 kHz" for a lossy one. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun discordAudioQualityLine(): String? {
+        val group = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected } ?: return null
+        val format = (0 until group.length).firstOrNull(group::isTrackSelected)?.let(group::getTrackFormat) ?: return null
+        val mime = format.sampleMimeType
+        val lossless = mime == MimeTypes.AUDIO_FLAC || mime == MimeTypes.AUDIO_ALAC ||
+            mime == MimeTypes.AUDIO_RAW || mime == MimeTypes.AUDIO_WAV
+        val bitrate = listOf(format.bitrate, format.averageBitrate, format.peakBitrate).firstOrNull { it > 0 }
+        val specs = `in`.melo.data.audioQualityLabel(mime, format.sampleRate.takeIf { it > 0 }, bitrate).ifEmpty { return null }
+        val hiRes = lossless && (format.sampleRate > 48_000)
+        return listOfNotNull(if (hiRes) "Hi-Res Lossless" else if (lossless) "Lossless" else null, specs).joinToString(" · ")
+    }
 
     private fun MediaItem.toDiscordTrack(): DiscordTrack? {
         val meta = mediaMetadata

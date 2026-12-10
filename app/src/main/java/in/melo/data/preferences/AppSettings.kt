@@ -204,7 +204,7 @@ data class AppSettings(
     /** Translates each song's lyrics as soon as they show, without asking from the lyrics menu. */
     val autoTranslateLyrics: Boolean = false,
     /** Puts the song title on the bold line of the card instead of the artist. */
-    val discordUseDetails: Boolean = false,
+    val discordUseDetails: Boolean = true,
     val discordShowAudioQuality: Boolean = true,
     /** Shows the status, activity and button rows. */
     val discordAdvancedMode: Boolean = false,

@@ -262,7 +262,7 @@ class MeloPlaybackService : MediaLibraryService() {
         applyPreload(SettingsStore.get(this).settings.value.preloadUpcomingTracks)
         deck.addAnalyticsListener(PlaybackDiagnostics)
         deck.addAnalyticsListener(outputListener)
-        deck.addAnalyticsListener(AudioPipelineTracker(player).also { it.start(); pipelineTracker = it })
+        deck.addAnalyticsListener(AudioPipelineTracker(this, player).also { it.start(); pipelineTracker = it })
         audioManager?.registerAudioDeviceCallback(outputDeviceCallback, null)
         applyOutputRoute()
         bluetoothTracker.start()

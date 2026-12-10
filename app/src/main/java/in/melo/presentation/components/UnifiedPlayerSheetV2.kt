@@ -835,6 +835,10 @@ fun UnifiedPlayerSheetV2(
                 queuePredictiveBackProgress = queuePredictiveBackProgress,
                 queuePredictiveBackSwipeEdge = queuePredictiveBackSwipeEdgeState
             )
+
+            // The AutoMix overview, opened by "Mixing", the player's ⋮ sheet or the queue's. Drawn
+            // after the queue, which is its own layer over the player: inside the player it lay under it.
+            `in`.melo.presentation.components.player.MixViewOverlay()
         }
     }
 }

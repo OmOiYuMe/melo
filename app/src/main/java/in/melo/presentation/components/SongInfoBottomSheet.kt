@@ -239,7 +239,8 @@ fun SongInfoBottomSheet(
                 downloadRows()
                 radioRow()
             }
-            ActionRow(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { onPlaySong(); onDismiss() }
+            // The player's own popover is on the track already playing, so it has nothing to play.
+            if (!asMenu) ActionRow(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { onPlaySong(); onDismiss() }
             ActionRow(MeloIcons.PlaylistPlay, stringResource(if (menu) R.string.swipe_action_next else R.string.song_info_cd_queue_next)) { onAddNextToQueue() }
             ActionRow(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { onAddToQueue() }
             if (!menu) radioRow()

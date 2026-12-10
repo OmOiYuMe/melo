@@ -14,6 +14,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import `in`.melo.data.AudioIndex
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -130,7 +131,7 @@ internal object AudioPipeline {
 
 /** Keeps [AudioPipeline] in step with the player, from its own analytics events. */
 @UnstableApi
-internal class AudioPipelineTracker(private val player: Player) : AnalyticsListener {
+internal class AudioPipelineTracker(private val context: android.content.Context, private val player: Player) : AnalyticsListener {
     fun start() {
         AudioPipeline.reset()
         source(player.currentMediaItem)
@@ -159,17 +160,18 @@ internal class AudioPipelineTracker(private val player: Player) : AnalyticsListe
         }
     }
 
-    override fun onMediaItemTransition(eventTime: AnalyticsListener.EventTime, mediaItem: MediaItem?, reason: Int) =
+    override fun onMediaItemTransition(eventTime: AnalyticsListener.EventTime, mediaItem: MediaItem?, reason: Int) {
+        lastFormat = null
         source(mediaItem)
+    }
 
     override fun onAudioInputFormatChanged(
         eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: DecoderReuseEvaluation?,
     ) {
         // The source can change under the same item: an upgrade swaps the stream in place.
         source(player.currentMediaItem)
-        val kbps = listOf(format.bitrate, format.averageBitrate, format.peakBitrate)
-            .firstOrNull { it > 0 }?.let { it / 1000 }
-            ?: player.currentMediaItem?.mediaId?.let { id -> YouTubeServed.averageKbps(id, player.duration) }?.takeIf { AudioPipeline.current.value.sourceKind == AudioPipeline.SourceKind.YouTube }
+        lastFormat = format
+        val kbps = kbpsOf(format)
         AudioPipeline.update {
             it.copy(
                 mimeType = format.sampleMimeType, containerMimeType = format.containerMimeType,
@@ -179,6 +181,46 @@ internal class AudioPipelineTracker(private val player: Player) : AnalyticsListe
                 sourcePcmEncoding = format.pcmEncoding.takeIf { e -> e != Format.NO_VALUE },
             )
         }
+    }
+
+    private var lastFormat: Format? = null
+
+    /**
+     * The stream's bitrate: the one the format states, else what the source says. FLAC and Opus state
+     * none, so a YouTube stream's is its size over the track's length (known once the duration is),
+     * and an add-on copy's is the one the add-on gave.
+     */
+    private fun kbpsOf(format: Format): Int? {
+        listOf(format.bitrate, format.averageBitrate, format.peakBitrate).firstOrNull { it > 0 }?.let { return it / 1000 }
+        val id = player.currentMediaItem?.mediaId ?: return null
+        AddonPlayback.served[id]?.let { addon ->
+            addon.format.kbps?.takeIf { it > 0 }?.let { return it }
+            // The copy's size in the add-on cache over the track's length.
+            val length = runCatching {
+                androidx.media3.datasource.cache.ContentMetadata.getContentLength(
+                    AddonAudioCache.cache(context).getContentMetadata(addon.stream.url),
+                )
+            }.getOrNull() ?: return null
+            val durationMs = player.duration.takeIf { it > 0 } ?: ((addon.durationSec ?: 0) * 1000L)
+            return `in`.melo.data.fileBitrate(0, length, durationMs)?.let { it / 1000 }
+        }
+        return if (AudioPipeline.current.value.sourceKind == AudioPipeline.SourceKind.YouTube) {
+            // A track played from the cache never opens the stream, so its size is the indexed file's.
+            YouTubeServed.averageKbps(id, player.duration)?.takeIf { YouTubeServed.bytes[id] != null || it > 0 && YouTubeServed.kbps[id] == it }
+                ?: AudioIndex.get(context).record(id)?.file?.expectedBytes?.takeIf { it > 0 }
+                    ?.let { `in`.melo.data.fileBitrate(0, it, player.duration.takeIf { d -> d > 0 } ?: return null) }?.let { it / 1000 }
+        } else null
+    }
+
+    /** The size and duration a bitrate is worked out from arrive after the format does. */
+    private fun refreshBitrate() {
+        val format = lastFormat ?: return
+        val kbps = kbpsOf(format) ?: return
+        if (AudioPipeline.current.value.bitrateKbps != kbps) AudioPipeline.update { it.copy(bitrateKbps = kbps) }
+    }
+
+    override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
+        if (state == Player.STATE_READY) refreshBitrate()
     }
 
     override fun onAudioDecoderInitialized(
@@ -194,8 +236,10 @@ internal class AudioPipelineTracker(private val player: Player) : AnalyticsListe
             )
         }
 
-    override fun onIsPlayingChanged(eventTime: AnalyticsListener.EventTime, isPlaying: Boolean) =
+    override fun onIsPlayingChanged(eventTime: AnalyticsListener.EventTime, isPlaying: Boolean) {
         AudioPipeline.update { it.copy(isPlaying = isPlaying) }
+        if (isPlaying) refreshBitrate()
+    }
 
     override fun onPlaybackParametersChanged(eventTime: AnalyticsListener.EventTime, playbackParameters: PlaybackParameters) =
         AudioPipeline.update { it.copy(speed = playbackParameters.speed, pitch = playbackParameters.pitch) }
