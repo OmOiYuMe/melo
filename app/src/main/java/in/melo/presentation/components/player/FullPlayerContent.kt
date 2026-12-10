@@ -481,7 +481,12 @@ fun FullPlayerContent(
         }
     }
 
+    // Melo Together: a listener's skip, seek, shuffle and repeat belong to the host.
+    val togetherListening by `in`.melo.together.Together.state.collectAsStateWithLifecycle()
+    val hostHoldsControls = togetherListening.following
+
     val playerProgressSection: @Composable () -> Unit = {
+        Box(Modifier.graphicsLayer { alpha = if (hostHoldsControls) HOST_ONLY_ALPHA else 1f }) {
         FullPlayerProgressSection(
             song = song,
             audioMetaText = audioMetaText,
@@ -500,6 +505,7 @@ fun FullPlayerContent(
             loadingTweaks = loadingTweaks,
             onAudioMetaClick = { showAudioPipeline = true },
         )
+        }
     }
 
     val lyricStripSection: @Composable () -> Unit = {
@@ -519,6 +525,7 @@ fun FullPlayerContent(
 
     val controlsSection: @Composable () -> Unit = {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalHostHoldsControls provides hostHoldsControls) {
             FullPlayerControlsSection(
                 loadingTweaks = loadingTweaks,
                 isSheetDragGestureActive = isSheetDragGestureActive,
@@ -542,10 +549,13 @@ fun FullPlayerContent(
                 onFavoriteToggle = onFavoriteToggle,
                 toggleGap = LocalDeckSpread.current.transport,
             )
+            }
+            // In someone's room the caption says whose music this is, a tap away from the room.
+            val roomHost = togetherListening.host?.displayName?.takeIf { hostHoldsControls }
             AudioStatsCaption(
-                format = audioMetaText,
+                format = roomHost?.let { stringResource(R.string.together_listening_with, it) } ?: audioMetaText,
                 ink = playerOnBaseColor,
-                onClick = { showAudioPipeline = true },
+                onClick = if (roomHost != null) ({ `in`.melo.presentation.screens.TogetherUi.show() }) else ({ showAudioPipeline = true }),
                 // Keep the caption's line under the transport while the next track's format is
                 // still empty; otherwise the deck shrinks for a beat and the controls jump.
                 reserveSpace = appSettings.showPlayerFileInfo,

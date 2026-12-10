@@ -44,6 +44,8 @@ const (
 	ActionSetAutoplay = "setAutoplay"
 	ActionSetHostOnlyControl = "setHostOnlyControl"
 	ActionSetGuestsCanQueue  = "setGuestsCanQueue"
+	// ActionSetHost makes another member the host. Host only.
+	ActionSetHost = "setHost"
 	// ActionEnd closes the room for everyone. Host only.
 	ActionEnd = "end"
 )
@@ -79,6 +81,9 @@ type JoinRequest struct {
 	Name           *string `json:"name,omitempty"`
 	Discoverable   *bool   `json:"discoverable,omitempty"`
 	GuestsCanQueue *bool   `json:"guestsCanQueue,omitempty"`
+	// Code asks for a room under that code: a host bringing its room back
+	// after the server restarted.
+	Code *string `json:"code,omitempty"`
 }
 
 // MaxRoomNameLength caps a room name, counted in characters.

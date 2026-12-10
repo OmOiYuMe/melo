@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components.player
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.compositeOver
 import `in`.melo.ui.glass.surfaceEdgeColor
@@ -337,9 +338,10 @@ private fun BottomToggleRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val commonModifier = Modifier.weight(1f)
+            val hostOnly = if (LocalHostHoldsControls.current) Modifier.graphicsLayer { alpha = HOST_ONLY_ALPHA } else Modifier
 
             ToggleSegmentButton(
-                modifier = commonModifier,
+                modifier = commonModifier.then(hostOnly),
                 active = isShuffleEnabled,
                 enabled = !isShuffleTransitionInProgress,
                 activeColor = LocalMaterialTheme.current.primaryFixed,
@@ -359,7 +361,7 @@ private fun BottomToggleRow(
                 else -> R.drawable.rounded_repeat_24
             }
             ToggleSegmentButton(
-                modifier = commonModifier,
+                modifier = commonModifier.then(hostOnly),
                 active = repeatActive,
                 activeColor = LocalMaterialTheme.current.secondaryFixed,
                 activeCornerRadius = rowCorners,

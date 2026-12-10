@@ -38,6 +38,13 @@ func getCSV(key string, fallback string) []string {
 	return res
 }
 
+func getString(key string, fallback string) string {
+	if val := strings.TrimSpace(os.Getenv(key)); val != "" {
+		return val
+	}
+	return fallback
+}
+
 func getBool(key string, fallback bool) bool {
 	val := os.Getenv(key)
 	if val == "" {
@@ -98,5 +105,9 @@ var (
 	PublicOrigin         = getOrigin("JAM_PUBLIC_ORIGIN")
 	Port                 = getInt("PORT", 8000)
 	MaxListedParties     = getInt("JAM_MAX_LISTED_PARTIES", 50)
+	// The Android app this server's invite links open, for App Links: Melo
+	// as released, unless a fork signed with its own key says otherwise.
+	AndroidPackage    = getString("JAM_ANDROID_PACKAGE", "in.melo")
+	AndroidCertSHA256 = getCSV("JAM_ANDROID_CERT_SHA256", "22:E3:1C:FD:37:A5:41:50:4D:1C:23:F7:47:9C:D3:D5:18:6F:D9:36:92:F6:C6:C2:43:3D:2A:AD:A4:D4:AC:90")
 )
 

@@ -363,7 +363,7 @@ internal class TogetherSync(
             val index = roomQueueIndexOf(room.queue, room.playback, track.videoId)
             val queue = if (index >= 0) room.queue.items else listOf(track)
             val start = if (index >= 0) index else 0
-            val items = withContext(Dispatchers.Default) { queue.map { playableItem(context, music(it), queued = false) } }
+            val items = withContext(Dispatchers.Default) { queue.map { playableItem(context, music(it), queued = !it.fromAutoplay) } }
             val deck = deck() ?: run { loadingId = null; return@launch }
             // Read after the build: the room has moved on while the items were made.
             val startAt = Together.roomPositionMs() ?: room.playback.positionMs
@@ -387,7 +387,7 @@ internal class TogetherSync(
         val have = (current + 1 until deck.mediaItemCount).map { deck.getMediaItemAt(it).mediaId }
         if (have == want.map(RoomTrack::videoId)) return
         if (current + 1 < deck.mediaItemCount) deck.removeMediaItems(current + 1, deck.mediaItemCount)
-        deck.addMediaItems(want.map { playableItem(context, music(it), queued = false) })
+        deck.addMediaItems(want.map { playableItem(context, music(it), queued = !it.fromAutoplay) })
     }
 
     companion object {

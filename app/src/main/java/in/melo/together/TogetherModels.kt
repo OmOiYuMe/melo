@@ -32,6 +32,8 @@ data class RoomTrack(
     val thumbnailUrl: String? = null,
     val durationMs: Long? = null,
     val fromAutoplay: Boolean = false,
+    /** Who put the song in the room's queue; set by the server, empty for filler. */
+    val addedBy: String? = null,
 )
 
 /** One device in the room, as every other device sees it. */
@@ -113,6 +115,20 @@ data class RoomPreview(
     val memberCount: Int = 0,
     val maxMembers: Int = 5,
     val isFull: Boolean = false,
+    val name: String = "",
+    val isPlaying: Boolean = false,
+    val trackTitle: String? = null,
+    val trackArtist: String? = null,
+    val thumbnailUrl: String? = null,
+    val members: List<PreviewMember> = emptyList(),
+)
+
+/** A member as a preview shows them: a name and a face, nothing to act on. */
+@Serializable
+data class PreviewMember(
+    val displayName: String = "",
+    val avatarUrl: String? = null,
+    val isHost: Boolean = false,
 )
 
 /** A discoverable room as the list shows it. */
@@ -141,6 +157,9 @@ internal data class JoinRequest(
     val name: String? = null,
     val discoverable: Boolean? = null,
     val guestsCanQueue: Boolean? = null,
+    val maxMembers: Int? = null,
+    /** Asks for the room under this code: a host bringing its room back after the server restarted. */
+    val code: String? = null,
 )
 
 @Serializable

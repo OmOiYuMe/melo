@@ -59,6 +59,7 @@ func main() {
 
 	// Web invite endpoint
 	mux.HandleFunc("GET /invite/{code}", handleInviteLanding)
+	mux.HandleFunc("GET /.well-known/assetlinks.json", handleAssetLinks)
 
 	// WebSocket endpoint
 	mux.HandleFunc("GET /ws/parties/{code}", handleWebSocket)
@@ -327,7 +328,13 @@ func handleCreateParty(w http.ResponseWriter, r *http.Request) {
 
 	maxMembers := 5
 	if req.MaxMembers != nil { maxMembers = *req.MaxMembers }
-	p, err := store.CreateWithLimits(config.MaxParties, maxMembers)
+	var p *party.Party
+	var err error
+	if req.Code != nil {
+		p, err = store.CreateWithCode(config.MaxParties, maxMembers, *req.Code)
+	} else {
+		p, err = store.CreateWithLimits(config.MaxParties, maxMembers)
+	}
 	if err != nil {
 		if pe, ok := err.(*party.PartyError); ok {
 			jsonError(w, pe.Status, pe.Code, pe.Message)
@@ -479,6 +486,13 @@ func handlePreviewParty(w http.ResponseWriter, r *http.Request) {
 		"maxMembers":  p.MaxMembers,
 		"isFull":      len(p.Members) >= p.MaxMembers,
 		"members":     members,
+		"name":        p.Name,
+		"isPlaying":   p.Playback.IsPlaying,
+	}
+	if t := p.Playback.Track; t != nil {
+		preview["trackTitle"] = t.Title
+		preview["trackArtist"] = t.Artist
+		preview["thumbnailUrl"] = t.ThumbnailUrl
 	}
 	p.Unlock()
 
@@ -551,6 +565,17 @@ func handleLeaveParty(w http.ResponseWriter, r *http.Request) {
 	}
 
 	memberId := member.MemberId
+	// A host leaving with ?handTo=<memberId> passes the room on instead of
+	// ending it, in one step, so no listener sees the room end in between.
+	if member.IsHost && p.HandOver(member, r.URL.Query().Get("handTo")) {
+		p.Remove(memberId)
+		members := membersFrame(p)
+		p.Unlock()
+		hubInst.Send(p.Code, memberId, map[string]interface{}{"type": protocol.FrameBye, "reason": "left"})
+		hubInst.Broadcast(p.Code, members, memberId)
+		jsonResponse(w, http.StatusOK, map[string]bool{"ok": true})
+		return
+	}
 	if member.IsHost {
 		p.Unlock()
 		endParty(p, "ended")
@@ -994,6 +1019,7 @@ func handleSocketFrame(p *party.Party, member *party.Member, sc *hub.SafeConn, f
 			}
 			hubInst.Broadcast(p.Code, stateFrame(p), "")
 			if action == protocol.ActionKick ||
+				action == protocol.ActionSetHost ||
 				action == protocol.ActionSetMaxMembers ||
 				action == protocol.ActionSetHostOnlyControl ||
 				action == protocol.ActionSetGuestsCanQueue {
@@ -1080,6 +1106,7 @@ func applyControl(p *party.Party, member *party.Member, action string, frame map
 		if idxNum, ok := frame["queueIndex"].(float64); ok {
 			qIdx = int(idxNum)
 		}
+		p.Playback.NameAdditions(tracks, member.DisplayName)
 		p.Playback.SetQueue(&member.MemberId, tracks, qIdx)
 		return true, "", ""
 
@@ -1097,6 +1124,9 @@ func applyControl(p *party.Party, member *party.Member, action string, frame map
 					}
 				}
 			}
+		}
+		for _, t := range tracksToAdd {
+			t.AddedBy = member.DisplayName
 		}
 		playNext, _ := frame["playNext"].(bool)
 		ok, reason := p.Playback.AddUpcoming(&member.MemberId, tracksToAdd, playNext)
@@ -1198,6 +1228,12 @@ func applyControl(p *party.Party, member *party.Member, action string, frame map
 		p.GuestsCanQueue = enabled
 		return true, "", ""
 
+	case protocol.ActionSetHost:
+		targetID, _ := frame["memberId"].(string)
+		if !member.IsHost { return false, "host_only", "Only the host can pass the room on." }
+		if !p.HandOver(member, targetID) { return false, "invalid_member", "That listener is no longer in this party." }
+		return true, "", ""
+
 	case protocol.ActionKick:
 		targetID, _ := frame["memberId"].(string)
 		if !member.IsHost { return false, "host_only", "Only the host can remove listeners." }
@@ -1275,9 +1311,21 @@ func activityFrame(member *party.Member, action string, frame map[string]interfa
 	case protocol.ActionSeek: detail = "Changed the playback position"
 	case protocol.ActionKick: detail = "Removed a listener from the party"
 	case protocol.ActionSetMaxMembers: detail = "Changed the party size"
+	case protocol.ActionSetHost: detail = "Passed the room on"
 	case protocol.ActionSetAutoplay: detail = "Changed AutoPlay"
 	}
-	return map[string]interface{}{"type": protocol.FrameActivity, "action": action, "by": member.DisplayName, "detail": detail, "atMs": clock.NowMs()}
+	out := map[string]interface{}{"type": protocol.FrameActivity, "action": action, "by": member.DisplayName, "byId": member.MemberId, "detail": detail, "atMs": clock.NowMs()}
+	// What a device needs to say it in its own language.
+	if action == protocol.ActionQueueAdd {
+		if tracks, ok := frame["tracks"].([]interface{}); ok && len(tracks) > 0 {
+			out["trackTitle"] = trackTitle(tracks[0])
+			out["trackCount"] = len(tracks)
+		} else if title := trackTitle(frame["track"]); title != "" {
+			out["trackTitle"] = title
+			out["trackCount"] = 1
+		}
+	}
+	return out
 }
 
 func queueFrame(p *party.Party) map[string]interface{} {
@@ -1405,4 +1453,25 @@ func heartbeatPass() {
 			hubInst.DropParty(code)
 		}
 	}
+}
+
+// handleAssetLinks lets Android open this server's invite links straight in
+// the app instead of the browser (App Links). The app and its signing key come
+// from JAM_ANDROID_PACKAGE and JAM_ANDROID_CERT_SHA256; a fork signed with its
+// own key sets its own.
+func handleAssetLinks(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	links := make([]map[string]interface{}, 0, 1)
+	if config.AndroidPackage != "" && len(config.AndroidCertSHA256) > 0 {
+		links = append(links, map[string]interface{}{
+			"relation": []string{"delegate_permission/common.handle_all_urls"},
+			"target": map[string]interface{}{
+				"namespace":                "android_app",
+				"package_name":             config.AndroidPackage,
+				"sha256_cert_fingerprints": config.AndroidCertSHA256,
+			},
+		})
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(links)
 }

@@ -101,7 +101,13 @@ verify it there. Nothing above that function would need to move.
 - **Rooms are host-controlled.** A Melo room is created with `hostOnlyControl`
   on, and the host leaving (or sending `end`) closes the room for everyone with
   `bye{reason:"ended"}`. `guestsCanQueue` (on by default, host may change it with
-  `setGuestsCanQueue`) keeps `queueAdd` open to the others.
+  `setGuestsCanQueue`) keeps `queueAdd` open to the others. A host may pass the
+  room on instead: `setHost` makes another member the host, and
+  `POST /leave?handTo=<memberId>` does that and leaves in one step, so the
+  room never ends in between.
+- **A restart forgets every room.** The host's app makes its room again under
+  the same code (`code` in the create body) and republishes what it plays; the
+  listeners' apps join that code again once it is there.
 - **Discoverable rooms** are listed by `GET /api/parties` (name, host, member
   count, now playing; never a token). Private rooms are reached only by code.
 - *(The inherited policy, for a party that turns host-only off:)* anyone may control
@@ -124,10 +130,12 @@ matching Kotlin's naming keeps `@SerialName` off every field.
 |---|---|
 | `GET /healthz` | Render's health check. |
 | `GET /api/time` | `{"serverMs":…}` — a clock sample before the socket exists. |
-| `POST /api/parties` | Create a party and join it as host. Body: `userId`, `deviceId`, `displayName`, `avatarUrl?`. → `201` with `code`, `token`, `you`, `party`. Creation is capped per IP and by the service-wide party limit. |
+| `POST /api/parties` | Create a party and join it as host. Body: `userId`, `deviceId`, `displayName`, `avatarUrl?`, `name?`, `discoverable?`, `guestsCanQueue?`, `maxMembers?` (2–10), `code?` (bring a room back under its code; `409 code_taken` if in use). → `201` with `code`, `token`, `you`, `party`. Creation is capped per IP and by the service-wide party limit. |
 | `POST /api/parties/{code}/join` | Same body. `404` unknown code, `409` full, `422` no identity. The code is normalised first, so lower case, spaces, and `O`/`I`/`L` typed for `0`/`1` all work. |
 | `GET /api/parties/{code}` | Full snapshot. Needs `Authorization: Bearer <token>`. |
-| `POST /api/parties/{code}/leave` | Give up the slot. Needs the bearer token. |
+| `GET /api/parties/{code}/preview` | Who is in a room, for someone deciding whether to join: names, host, room name, count, and the song playing. No token. |
+| `POST /api/parties/{code}/leave` | Give up the slot. Needs the bearer token. A host leaving ends the room, unless `?handTo=<memberId>` names who takes it on. |
+| `GET /.well-known/assetlinks.json` | Android App Links: lets the app open this server's invite links directly. |
 
 ### WebSocket — `/ws/parties/{code}`
 
@@ -159,6 +167,7 @@ Client → server:
 {"type": "control", "action": "next"}
 {"type": "control", "action": "previous"}
 {"type": "control", "action": "setHostOnlyControl", "enabled": true}   // host only
+{"type": "control", "action": "setHost",     "memberId": "…"}          // host only
 ```
 
 `setMaxMembers`, `kick` and `setHostOnlyControl` are host-only and answer
@@ -178,10 +187,12 @@ A `bye` frame carries a `reason`: `left` when a member gives up their own slot,
 device may rejoin immediately as far as it is concerned — but the reason lets a
 client shut its own door, which is what the Android app does for 24 hours.
 
-A `track` is `{videoId, title, artist, thumbnailUrl, durationMs, fromAutoplay}` — enough to
+A `track` is `{videoId, title, artist, thumbnailUrl, durationMs, fromAutoplay, addedBy}` — enough to
 identify and to *show* a song, and nothing more. Stream URLs, sources, quality
 and download state stay each device's own business, so two people in a party can
 be on different sources at different bitrates and still be in the same place.
+`addedBy` is the name of whoever queued the song. The server sets it and keeps
+it when the host republishes its queue; a value a device sends is ignored.
 
 Playback state also carries `startedBy` and `startedByName`, identifying the
 member who selected the current track. They change only with the track;
@@ -198,6 +209,7 @@ Server → client:
 {"type": "queue",   "queue": {"seq": 3, "index": 1, "items": [{…}]}, "serverMs": …}
 {"type": "members", "members": [{…}], "maxMembers": 5, "serverMs": …}
 {"type": "error",   "error": "rate_limited", "message": "…"}
+{"type": "activity", "action": "queueAdd", "by": "Sam", "byId": "…", "detail": "…", "trackTitle": "…", "trackCount": 1, "atMs": …}
 {"type": "bye",     "reason": "left"}
 ```
 
@@ -347,6 +359,8 @@ Every one of these is optional — `config/config.go` carries the same defaults.
 | `JAM_ALLOWED_ORIGINS` | *(none)* | Comma-separated browser Origin allowlist. Native clients send no Origin and remain supported. |
 | `JAM_TRUST_PROXY` | `false` | Read `X-Forwarded-For` for rate limiting only when a trusted proxy terminates requests. |
 | `JAM_PUBLIC_ORIGIN` | *(none)* | Public origin emitted verbatim in invite deep links, e.g. `https://party.example.com`. Set it when TLS terminates upstream and `X-Forwarded-Proto` may be rewritten or dropped along the way. |
+| `JAM_ANDROID_PACKAGE` | `in.melo` | The app named in `assetlinks.json`. |
+| `JAM_ANDROID_CERT_SHA256` | Melo's release key | Comma-separated signing-key fingerprints for `assetlinks.json`. A fork signed with its own key sets its own. |
 | `PORT` | `8000` | Port the server listens on. |
 
 ## Layout

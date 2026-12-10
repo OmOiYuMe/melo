@@ -303,7 +303,7 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
         DownloadCenter.start(context)
         // What a room says (added to its queue, only the host can do that) shows as Melo's own queue
         // messages do, above any sheet that is open.
-        scope.launch { `in`.melo.together.Together.notices.collect { sendToast(context.getString(it)) } }
+        scope.launch { `in`.melo.together.Together.notices.collect { sendToast(context.getString(it.message, *it.args.toTypedArray())) } }
         uiPrefs.getString(KEY_QUALITY, null)?.let { saved ->
             runCatching { val json = org.json.JSONObject(saved); json.keys().forEach { measuredQuality[it] = json.getString(it) } }
         }

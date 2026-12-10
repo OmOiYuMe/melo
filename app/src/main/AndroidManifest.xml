@@ -120,6 +120,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="melo" android:host="together" />
             </intent-filter>
+            <!-- The public Together server's invite links open Melo straight away (App Links: the
+                 server serves /.well-known/assetlinks.json naming this app and its key). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="melo-together.onrender.com" android:pathPrefix="/invite/" />
+            </intent-filter>
             <!-- A room link read from a tag or a sharing phone: any Together server's invite page. -->
             <intent-filter>
                 <action android:name="android.nfc.action.NDEF_DISCOVERED" />

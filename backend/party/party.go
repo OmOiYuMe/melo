@@ -37,6 +37,9 @@ type Track struct {
 	ThumbnailUrl *string `json:"thumbnailUrl,omitempty"`
 	DurationMs   *int64  `json:"durationMs,omitempty"`
 	FromAutoplay bool    `json:"fromAutoplay"`
+	// AddedBy is the name of whoever put the song in the queue. The server
+	// sets it; a value sent by a device is ignored.
+	AddedBy string `json:"addedBy,omitempty"`
 }
 
 func TrackFromWire(raw map[string]interface{}) *Track {
@@ -942,6 +945,61 @@ func (s *PartyStore) CreateWithLimits(maxParties, maxMembers int) (*Party, error
 		}
 	}
 	return nil, NewPartyError(503, "code_exhausted", "Could not allocate a party code.")
+}
+
+// CreateWithCode makes a room under a code its host asks for, which is how a
+// host brings its room back after the server restarted and forgot it: the
+// listeners are still looking for that code. A code in use is refused.
+func (s *PartyStore) CreateWithCode(maxParties, maxMembers int, want string) (*Party, error) {
+	code := codes.Normalise(want)
+	if len(code) != codes.CodeLength {
+		return nil, NewPartyError(422, "invalid_code", "That is not a room code.")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if maxParties > 0 && len(s.parties) >= maxParties {
+		return nil, NewPartyError(503, "server_full", "The party server is busy. Please try again in a few minutes.")
+	}
+	if _, exists := s.parties[code]; exists {
+		return nil, NewPartyError(409, "code_taken", "That room code is in use.")
+	}
+	p := NewPartyWithMaxMembers(code, maxMembers)
+	s.parties[code] = p
+	return p, nil
+}
+
+// HandOver makes [to] the host in [from]'s place. False when [to] is not
+// another member of this room.
+func (p *Party) HandOver(from *Member, to string) bool {
+	next, ok := p.Members[to]
+	if !ok || next == from || !from.IsHost {
+		return false
+	}
+	from.IsHost = false
+	next.IsHost = true
+	p.Touch()
+	return true
+}
+
+// NameAdditions marks who put each song of a new queue there: a song already
+// in the room keeps its name, and one the sender picked (not filler) is the
+// sender's.
+func (p *PlaybackState) NameAdditions(tracks []*Track, sender string) {
+	known := make(map[string]string, len(p.Queue))
+	for _, t := range p.Queue {
+		if t.AddedBy != "" {
+			known[t.VideoId] = t.AddedBy
+		}
+	}
+	for _, t := range tracks {
+		if name, ok := known[t.VideoId]; ok {
+			t.AddedBy = name
+		} else if !t.FromAutoplay {
+			t.AddedBy = sender
+		} else {
+			t.AddedBy = ""
+		}
+	}
 }
 
 func (s *PartyStore) Get(code string) (*Party, error) {

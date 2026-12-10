@@ -110,6 +110,9 @@ object Together {
         val canQueue: Boolean get() = isHost || guestsCanQueue
     }
 
+    /** A line for the person using this phone: a string resource and what fills it in. */
+    data class Notice(val message: Int, val args: List<Any> = emptyList())
+
     /** A refusal from the server, with its machine-readable code. */
     class TogetherException(val code: String, message: String, val status: Int? = null) : Exception(message)
 
@@ -167,14 +170,20 @@ object Together {
         profile = displayName?.trim()?.takeIf(String::isNotEmpty) to avatarUrl?.takeIf { it.startsWith("https://") }
     }
 
+    /** No name of their own yet: the others would see the phone's model. */
+    fun needsName(): Boolean = nickname().isBlank() && profile.first == null
+
     fun displayName(): String = nickname().ifBlank { profile.first ?: Build.MODEL.orEmpty().ifBlank { "Melo" } }.take(MAX_NAME)
 
     // ----------------------------------------------------------------------------- membership --
 
-    suspend fun create(name: String, discoverable: Boolean, guestsCanQueue: Boolean): Result<String> = membershipMutex.withLock {
+    suspend fun create(name: String, discoverable: Boolean, guestsCanQueue: Boolean, maxMembers: Int = DEFAULT_SIZE): Result<String> = membershipMutex.withLock {
         runCatching {
             val server = server().ifBlank { throw TogetherException("no_server", "Set a Together server first.") }
-            val request = request().copy(name = name.trim().take(MAX_ROOM_NAME), discoverable = discoverable, guestsCanQueue = guestsCanQueue)
+            val request = request().copy(
+                name = name.trim().take(MAX_ROOM_NAME), discoverable = discoverable, guestsCanQueue = guestsCanQueue,
+                maxMembers = maxMembers.coerceIn(MIN_SIZE, MAX_SIZE),
+            )
             enter(server, post("$server/api/parties", json.encodeToString(JoinRequest.serializer(), request), null))
         }.onFailure(::remember)
     }
@@ -207,18 +216,22 @@ object Together {
         json.decodeFromString(RoomListingPage.serializer(), response.bodyAsText()).rooms
     }
 
-    /** Gives up this device's place; a host leaving ends the room for everyone. */
-    suspend fun leave() = membershipMutex.withLock { leaveQuietly() }
+    /**
+     * Gives up this device's place. A host leaving ends the room for everyone, unless [handTo] names
+     * the member who takes the room on.
+     */
+    suspend fun leave(handTo: String? = null) = membershipMutex.withLock { leaveQuietly(handTo) }
 
-    private suspend fun leaveQuietly() {
+    private suspend fun leaveQuietly(handTo: String? = null) {
         val current = mutableState.value
         val code = current.code ?: return
         val server = current.server
         val held = token
         dropMembership()
         if (server != null && held != null) {
+            val query = handTo?.takeIf { current.isHost }?.let { "?handTo=${java.net.URLEncoder.encode(it, "UTF-8")}" }.orEmpty()
             withContext(NonCancellable) {
-                runCatching { http.post("$server/api/parties/$code/leave") { header("Authorization", "Bearer $held") } }
+                runCatching { http.post("$server/api/parties/$code/leave$query") { header("Authorization", "Bearer $held") } }
                     .onFailure { Log.i(TAG, "leave left to the server's grace period") }
             }
         }
@@ -283,9 +296,9 @@ object Together {
         prefs.edit { putString(KEY_DEVICE, id) }
     }
 
-    private val mutableNotices = MutableSharedFlow<Int>(extraBufferCapacity = 4)
-    /** One-line notices (string resources) for the app to show. */
-    val notices: SharedFlow<Int> = mutableNotices.asSharedFlow()
+    private val mutableNotices = MutableSharedFlow<Notice>(extraBufferCapacity = 8)
+    /** One-line notices for the app to show. */
+    val notices: SharedFlow<Notice> = mutableNotices.asSharedFlow()
 
     /**
      * Sends a listener's "add to queue" (or pick) to the room. True when this device follows a
@@ -295,15 +308,15 @@ object Together {
     @Volatile private var awaitingAdd: Set<String> = emptySet()
 
     /** Tells the person using this phone something about the room, through the app's message line. */
-    fun notice(message: Int) { mutableNotices.tryEmit(message) }
+    fun notice(message: Int, vararg args: Any) { mutableNotices.tryEmit(Notice(message, args.toList())) }
 
     fun queueFromListener(tracks: List<`in`.melo.data.Music>, playNext: Boolean): Boolean {
         val room = mutableState.value
         if (!room.following) return false
         val shared = tracks.filter { TogetherSync.shareableId(it.id) }.map { TogetherSync.roomTrack(it) }
         when {
-            !room.guestsCanQueue -> mutableNotices.tryEmit(`in`.melo.R.string.together_host_controls)
-            shared.isEmpty() -> mutableNotices.tryEmit(`in`.melo.R.string.together_not_shareable)
+            !room.guestsCanQueue -> notice(`in`.melo.R.string.together_host_controls)
+            shared.isEmpty() -> notice(`in`.melo.R.string.together_not_shareable)
             else -> {
                 val picks = shared.take(TogetherSync.MAX_QUEUE - 1)
                 // Said once the room's queue shows them, so a refusal is never preceded by "added".
@@ -348,6 +361,9 @@ object Together {
     }
     fun kick(memberId: String) = control("kick") { put("memberId", memberId) }
     fun setGuestsCanQueue(enabled: Boolean) = control("setGuestsCanQueue") { put("enabled", enabled) }
+    fun setMaxMembers(size: Int) = control("setMaxMembers") { put("maxMembers", size.coerceIn(MIN_SIZE, MAX_SIZE)) }
+    /** Makes another member the host; this device follows from then on. */
+    fun setHost(memberId: String) = control("setHost") { put("memberId", memberId) }
 
     /** Ends the room for everyone. The host only; the server says so to anyone else. */
     fun end() {
@@ -413,7 +429,10 @@ object Together {
                 // A refused handshake may be a room that no longer exists (the server restarted, or
                 // the room ended while this device was away). Asked directly, the server says which.
                 if (failure.message.orEmpty().let { "401" in it || "404" in it } && ++refusals >= 2 && roomIsGone(server, code, held)) {
-                    endedBy(EndReason.GONE)
+                    // A server that restarted forgot every room. The host brings its room back
+                    // under the same code and the listeners find it there.
+                    val before = mutableState.value
+                    scope.launch { revive(server, code, before) }
                     return
                 }
             } finally {
@@ -426,6 +445,42 @@ object Together {
             // Jittered, so every device that lost the same server does not retry on the same instant.
             delay(backoffMs / 2 + Random.nextLong(backoffMs + 1))
             backoffMs = (backoffMs * 2).coerceAtMost(30_000L)
+        }
+    }
+
+    /**
+     * Brings a room the server forgot back: the host makes it again under its code, with its name
+     * and settings, and republishes what it plays; a listener joins it again once it is there.
+     * Gives up after [REVIVE_WINDOW_MS], or at once when the server says no for good.
+     */
+    private suspend fun revive(server: String, code: String, before: State) {
+        val deadline = SystemClock.elapsedRealtime() + REVIVE_WINDOW_MS
+        while (true) {
+            val result = runCatching {
+                membershipMutex.withLock {
+                    // Left or moved to another room meanwhile: nothing to bring back.
+                    if (mutableState.value.code != code) return
+                    if (before.isHost) {
+                        val request = request().copy(
+                            name = before.name, discoverable = before.discoverable,
+                            guestsCanQueue = before.guestsCanQueue, maxMembers = before.maxMembers, code = code,
+                        )
+                        enter(server, post("$server/api/parties", json.encodeToString(JoinRequest.serializer(), request), null))
+                    } else {
+                        enter(server, post("$server/api/parties/$code/join", json.encodeToString(JoinRequest.serializer(), request()), null))
+                    }
+                }
+            }
+            val failure = result.exceptionOrNull() ?: run { notice(`in`.melo.R.string.together_room_back); return }
+            if (failure is CancellationException) throw failure
+            val reason = (failure as? TogetherException)?.code
+            val worthRetrying = failure !is TogetherException || reason in RETRY_REVIVE
+            if (!worthRetrying || SystemClock.elapsedRealtime() > deadline) {
+                Log.i(TAG, "room not brought back: ${reason ?: failure.javaClass.simpleName}")
+                membershipMutex.withLock { if (mutableState.value.code == code) endedBy(EndReason.GONE) }
+                return
+            }
+            delay(REVIVE_RETRY_MS)
         }
     }
 
@@ -494,10 +549,22 @@ object Together {
                     notice(`in`.melo.R.string.together_added_to_room)
                 }
             }
+            "activity" -> {
+                val byId = frame["byId"]?.jsonPrimitive?.content
+                if (byId == null || byId == mutableState.value.you?.memberId) return
+                val by = frame["by"]?.jsonPrimitive?.content.orEmpty()
+                val title = frame["trackTitle"]?.jsonPrimitive?.content.orEmpty()
+                if (frame["action"]?.jsonPrimitive?.content == "queueAdd" && title.isNotBlank()) {
+                    val more = (frame["trackCount"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1) - 1
+                    if (more > 0) notice(`in`.melo.R.string.together_activity_added_more, by, title, more)
+                    else notice(`in`.melo.R.string.together_activity_added, by, title)
+                }
+            }
             "members" -> {
                 val members = frame["members"]?.let {
                     runCatching { json.decodeFromJsonElement(ListSerializer(RoomMember.serializer()), it) }.getOrNull()
                 } ?: return
+                announceChanges(mutableState.value, members)
                 mutableState.update { current -> current.copy(
                     members = members.sortedBy(RoomMember::joinedAtMs),
                     maxMembers = frame["maxMembers"]?.jsonPrimitive?.content?.toIntOrNull() ?: current.maxMembers,
@@ -526,6 +593,22 @@ object Together {
                 scope.launch { if (reason != null) endedBy(reason) else dropMembership() }
             }
         }
+    }
+
+    /** Says who came, who went and who holds the room now, leaving out what this device did itself. */
+    private fun announceChanges(before: State, members: List<RoomMember>) {
+        val mine = before.you?.memberId ?: return
+        if (before.members.isEmpty()) return
+        val had = before.members.associateBy(RoomMember::memberId)
+        val now = members.associateBy(RoomMember::memberId)
+        members.filter { it.memberId !in had && it.memberId != mine }
+            .forEach { notice(`in`.melo.R.string.together_activity_joined, it.displayName) }
+        before.members.filter { it.memberId !in now && it.memberId != mine }
+            .forEach { notice(`in`.melo.R.string.together_activity_left, it.displayName) }
+        val newHost = members.firstOrNull(RoomMember::isHost) ?: return
+        if (newHost.memberId == before.host?.memberId) return
+        if (newHost.memberId == mine) notice(`in`.melo.R.string.together_you_are_host)
+        else notice(`in`.melo.R.string.together_new_host, newHost.displayName)
     }
 
     // -------------------------------------------------------------------------------- plumbing --
@@ -564,6 +647,15 @@ object Together {
     private const val KEY_JOINED_AT = "room_joined_at"
     private const val MAX_NAME = 40
     const val MAX_ROOM_NAME = 48
+    /** How many phones a room holds: the server's own bounds, and its default. */
+    const val MIN_SIZE = 2
+    const val MAX_SIZE = 10
+    const val DEFAULT_SIZE = 5
+    /** How long a room the server forgot is looked for again before it counts as gone. */
+    private const val REVIVE_WINDOW_MS = 3L * 60 * 1000
+    private const val REVIVE_RETRY_MS = 4_000L
+    /** Refusals that may pass: the room is not back yet, or the server is still starting. */
+    private val RETRY_REVIVE = setOf("no_such_party", "create_rate_limited", "server_full", "http_502", "http_503", "http_504")
     private const val PING_INTERVAL_MS = 15_000L
     private const val REPORT_INTERVAL_MS = 10_000L
     private const val END_GRACE_MS = 1_500L

@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components.player
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import `in`.melo.ui.glass.pressShade
@@ -38,6 +39,15 @@ import `in`.melo.presentation.components.BufferingGlyph
 
 /** Fixed controls preserve touch targets during rapid skips and respect reduced motion. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * True while this phone listens in someone else's Melo Together room: skipping, seeking, shuffle and
+ * repeat are the host's, so they are drawn faded.
+ */
+val LocalHostHoldsControls = androidx.compose.runtime.compositionLocalOf { false }
+
+/** How faded a control only the host can use is drawn. */
+internal const val HOST_ONLY_ALPHA = 0.38f
+
 @Composable
 fun AnimatedPlaybackControls(
     isPlayingProvider: () -> Boolean,
@@ -60,11 +70,12 @@ fun AnimatedPlaybackControls(
         haptics.play(haptic)
         action()
     }
+    val skipAlpha = if (LocalHostHoldsControls.current) HOST_ONLY_ALPHA else 1f
     Row(modifier.fillMaxWidth().heightIn(min = height),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically) {
         val previousDent = rememberPressDent()
-        IconButton(onClick = { feedback(`in`.melo.presentation.utils.Haptic.SkipPrevious, onPrevious) }, modifier = Modifier.size(64.dp).pressSink(previousDent),
+        IconButton(onClick = { feedback(`in`.melo.presentation.utils.Haptic.SkipPrevious, onPrevious) }, modifier = Modifier.size(64.dp).pressSink(previousDent).graphicsLayer { alpha = skipAlpha },
             interactionSource = previousDent.interactions) {
             Icon(MeloIcons.Rewind, stringResource(R.string.melo_previous),
                 Modifier.size(iconSize), tint = LocalMaterialTheme.current.onSurface)
@@ -92,7 +103,7 @@ fun AnimatedPlaybackControls(
           }
         }
         val nextDent = rememberPressDent()
-        IconButton(onClick = { feedback(`in`.melo.presentation.utils.Haptic.SkipNext, onNext) }, modifier = Modifier.size(64.dp).pressSink(nextDent),
+        IconButton(onClick = { feedback(`in`.melo.presentation.utils.Haptic.SkipNext, onNext) }, modifier = Modifier.size(64.dp).pressSink(nextDent).graphicsLayer { alpha = skipAlpha },
             interactionSource = nextDent.interactions) {
             Icon(MeloIcons.FastForward, stringResource(R.string.melo_next),
                 Modifier.size(iconSize), tint = LocalMaterialTheme.current.onSurface)

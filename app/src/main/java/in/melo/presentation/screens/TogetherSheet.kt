@@ -17,7 +17,12 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -52,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -129,8 +135,11 @@ fun TogetherHost(model: MeloModel) {
 private fun ColumnScope.TogetherSheetContent(model: MeloModel) {
     val room by Together.state.collectAsState()
     val invite by TogetherInvite.pending.collectAsState()
+    // Fully open, the sheet would reach under the status bar and the clock would sit on the title.
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false)) {
     Column(
-        Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
+        Modifier.fillMaxWidth().heightIn(max = maxHeight - statusBar - MeloLayout.Space6).verticalScroll(rememberScrollState())
             .padding(horizontal = MeloLayout.PageGutter).padding(bottom = MeloLayout.Space6),
         verticalArrangement = Arrangement.spacedBy(MeloLayout.Space4),
     ) {
@@ -152,6 +161,7 @@ private fun ColumnScope.TogetherSheetContent(model: MeloModel) {
             }
         }
     }
+    }
 }
 
 // ------------------------------------------------------------------------------------- start --
@@ -164,6 +174,7 @@ private fun StartPage() {
     var roomName by rememberSaveable { mutableStateOf("") }
     var discoverable by rememberSaveable { mutableStateOf(false) }
     var guestsQueue by rememberSaveable { mutableStateOf(true) }
+    var size by rememberSaveable { mutableStateOf(Together.DEFAULT_SIZE) }
     var code by rememberSaveable { mutableStateOf("") }
     var server by rememberSaveable { mutableStateOf(Together.server()) }
     var showServer by rememberSaveable { mutableStateOf(Together.server().isBlank()) }
@@ -193,6 +204,7 @@ private fun StartPage() {
         MeloGroupedList {
             ToggleRow(stringResource(R.string.together_discoverable), stringResource(R.string.together_discoverable_note), discoverable) { discoverable = it }
             ToggleRow(stringResource(R.string.together_guests_queue), stringResource(R.string.together_guests_queue_note), guestsQueue) { guestsQueue = it }
+            SizeRow(size, Together.MIN_SIZE) { size = it }
         }
         MeloButton(
             text = stringResource(R.string.together_start),
@@ -204,7 +216,7 @@ private fun StartPage() {
                 busy = true; error = null
                 Together.setNickname(nickname)
                 scope.launch {
-                    Together.create(roomName.ifBlank { defaultRoomName }, discoverable, guestsQueue)
+                    Together.create(roomName.ifBlank { defaultRoomName }, discoverable, guestsQueue, size)
                         .onFailure { error = it.message ?: context.getString(R.string.together_unreachable) }
                     busy = false
                 }
@@ -277,16 +289,57 @@ private fun JoinInvite(invite: RoomInvite) {
     var preview by remember(invite) { mutableStateOf<RoomPreview?>(null) }
     var failed by remember(invite) { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // Asked once, before the first room: without it the others see the phone's model.
+    val askName = remember { Together.needsName() }
+    var name by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(invite) {
         Together.preview(invite).onSuccess { preview = it }.onFailure { failed = it.message }
     }
     Hero(
-        title = stringResource(R.string.together_join_invite_title),
+        title = preview?.name?.takeIf(String::isNotBlank) ?: stringResource(R.string.together_join_invite_title),
         subtitle = preview?.let {
             context.resources.getQuantityString(R.plurals.together_invite_summary, it.memberCount, it.hostName, it.memberCount)
         } ?: failed ?: stringResource(R.string.together_looking_up),
     )
     CodeBadge(invite.code)
+    preview?.let { room ->
+        room.trackTitle?.takeIf(String::isNotBlank)?.let { title ->
+            Section(stringResource(if (room.isPlaying) R.string.together_now_playing else R.string.together_paused)) {
+                MeloGroupedList {
+                    TrackRow(RoomTrack(videoId = "", title = title, artist = room.trackArtist.orEmpty(), thumbnailUrl = room.thumbnailUrl))
+                }
+            }
+        }
+        if (room.members.isNotEmpty()) {
+            Section(stringResource(R.string.together_in_room)) {
+                MeloGroupedList {
+                    room.members.forEach { member ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = MeloLayout.Space4, vertical = MeloLayout.Space2),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space3),
+                        ) {
+                            Avatar(member.displayName, member.avatarUrl, true)
+                            Text(member.displayName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.label,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            if (member.isHost) Text(stringResource(R.string.together_role_host), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondaryLabel)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (askName) {
+        MeloTextField(
+            value = name, onValueChange = { name = it.take(40) }, singleLine = true,
+            placeholder = { Text(Together.displayName()) },
+            label = { Text(stringResource(R.string.together_your_name)) },
+            supportingText = { Text(stringResource(R.string.together_name_note)) },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     invite.server?.takeIf { it != Together.server() }?.let { other ->
         Text(stringResource(R.string.together_other_server, other.substringAfter("://")),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondaryLabel)
@@ -299,6 +352,7 @@ private fun JoinInvite(invite: RoomInvite) {
             enabled = !busy && preview?.isFull != true && failed == null,
             onClick = {
                 busy = true
+                if (name.isNotBlank()) Together.setNickname(name)
                 scope.launch {
                     Together.join(invite)
                         .onSuccess { TogetherInvite.handled() }
@@ -324,6 +378,8 @@ private fun RoomPage(model: MeloModel, room: Together.State) {
     var sharingByTap by remember { mutableStateOf(false) }
     var writingTag by remember { mutableStateOf(false) }
     var confirmEnd by remember { mutableStateOf(false) }
+    var showQr by remember { mutableStateOf(false) }
+    var choosingHeir by remember { mutableStateOf(false) }
 
     Hero(title = room.name.ifBlank { stringResource(R.string.together_title) }, subtitle = statusLine(room))
 
@@ -352,6 +408,13 @@ private fun RoomPage(model: MeloModel, room: Together.State) {
         }
     }
     if (sharingByTap) TapToShare(webLink) { sharingByTap = false }
+    // In person, on a phone without NFC: the camera opens the same link.
+    Text(
+        stringResource(if (showQr) R.string.together_hide_qr else R.string.together_show_qr),
+        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.clip(MeloLayout.PillShape).clickable { showQr = !showQr }.padding(MeloLayout.Space2),
+    )
+    if (showQr) QrCode(webLink)
     if (TogetherNfc.available(context)) {
         Text(
             stringResource(if (writingTag) R.string.together_tag_waiting else R.string.together_write_tag),
@@ -392,6 +455,11 @@ private fun RoomPage(model: MeloModel, room: Together.State) {
                     }
                     if (room.isHost && !member.isHost) {
                         Text(
+                            stringResource(R.string.together_make_host), color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.clip(MeloLayout.PillShape).clickable { Together.setHost(member.memberId) }.padding(MeloLayout.Space2),
+                        )
+                        Text(
                             stringResource(R.string.together_remove), color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.clip(MeloLayout.PillShape).clickable { Together.kick(member.memberId) }.padding(MeloLayout.Space2),
@@ -425,6 +493,34 @@ private fun RoomPage(model: MeloModel, room: Together.State) {
             ToggleRow(stringResource(R.string.together_guests_queue), stringResource(R.string.together_guests_queue_note), room.guestsCanQueue) {
                 Together.setGuestsCanQueue(it)
             }
+            // Never below the phones already in the room.
+            SizeRow(room.maxMembers, maxOf(Together.MIN_SIZE, room.members.size)) { Together.setMaxMembers(it) }
+        }
+    }
+
+    val others = room.members.filter { it.memberId != room.you?.memberId }
+    if (room.isHost && others.isNotEmpty()) {
+        if (choosingHeir) {
+            Section(stringResource(R.string.together_choose_heir), subtitle = stringResource(R.string.together_choose_heir_note)) {
+                MeloGroupedList {
+                    others.forEach { member ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { scope.launch { Together.leave(handTo = member.memberId) } }
+                                .heightIn(min = 56.dp).padding(horizontal = MeloLayout.Space4, vertical = MeloLayout.Space2),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space3),
+                        ) {
+                            Avatar(member.displayName, member.avatarUrl, member.connected)
+                            Text(member.displayName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.label,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Icon(MeloIcons.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.secondaryLabel)
+                        }
+                    }
+                }
+            }
+        } else {
+            MeloButton(stringResource(R.string.together_leave_hand_over), style = MeloButtonStyle.Tonal, modifier = Modifier.fillMaxWidth(),
+                onClick = { choosingHeir = true; confirmEnd = false })
         }
     }
 
@@ -638,7 +734,11 @@ private fun TrackRow(track: RoomTrack, onMoveUp: (() -> Unit)? = null, onRemove:
         }
         Column(Modifier.weight(1f)) {
             Text(track.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val byline = listOfNotNull(
+                track.artist.takeIf(String::isNotBlank),
+                track.addedBy?.takeIf(String::isNotBlank)?.let { stringResource(R.string.together_added_by, it) },
+            ).joinToString(" · ")
+            Text(byline, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         onMoveUp?.let { SmallIcon(MeloIcons.KeyboardArrowUp, stringResource(R.string.together_move_up), it) }
         onRemove?.let { SmallIcon(MeloIcons.Close, stringResource(R.string.together_remove), it) }
@@ -669,6 +769,60 @@ private fun RoomListingRow(listing: RoomListing, onClick: () -> Unit) {
 private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
     Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, description, tint = MaterialTheme.colorScheme.secondaryLabel, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** How many phones a room holds, stepped one at a time between [min] and the server's limit. */
+@Composable
+private fun SizeRow(value: Int, min: Int, onChange: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = MeloLayout.Space4, end = MeloLayout.Space2, top = MeloLayout.Space2, bottom = MeloLayout.Space2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = MeloLayout.Space3)) {
+            Text(stringResource(R.string.together_room_size), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.label)
+            Text(stringResource(R.string.together_room_size_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondaryLabel)
+        }
+        StepButton("−", stringResource(R.string.together_size_fewer), value > min) { onChange(value - 1) }
+        Text(value.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.label, modifier = Modifier.padding(horizontal = MeloLayout.Space2))
+        StepButton("+", stringResource(R.string.together_size_more), value < Together.MAX_SIZE) { onChange(value + 1) }
+    }
+}
+
+@Composable
+private fun StepButton(symbol: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.controlFill)
+            .clickable(enabled = enabled, onClickLabel = description, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(symbol, style = MaterialTheme.typography.titleLarge,
+            color = if (enabled) MaterialTheme.colorScheme.label else MaterialTheme.colorScheme.secondaryLabel.copy(alpha = 0.4f))
+    }
+}
+
+/** The room's link as a QR code, dark on white so every camera reads it in any theme. */
+@Composable
+private fun QrCode(link: String) {
+    val matrix = remember(link) {
+        runCatching {
+            com.google.zxing.qrcode.QRCodeWriter().encode(link, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0,
+                mapOf(com.google.zxing.EncodeHintType.MARGIN to 0))
+        }.getOrNull()
+    } ?: return
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MeloLayout.Space2)) {
+        Box(Modifier.clip(MeloLayout.CardShape).background(Color.White).padding(MeloLayout.Space4)) {
+            Canvas(Modifier.size(200.dp).semantics { contentDescription = link }) {
+                val cell = size.width / matrix.width
+                for (y in 0 until matrix.height) for (x in 0 until matrix.width) {
+                    if (matrix[x, y]) drawRect(Color.Black, androidx.compose.ui.geometry.Offset(x * cell, y * cell),
+                        androidx.compose.ui.geometry.Size(cell + 0.5f, cell + 0.5f))
+                }
+            }
+        }
+        Text(stringResource(R.string.together_qr_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondaryLabel)
     }
 }
 
