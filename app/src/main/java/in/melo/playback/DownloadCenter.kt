@@ -44,6 +44,8 @@ data class DownloadedTrack(
     val track: Music, val isComplete: Boolean, val percent: Float,
     val bytes: Long = 0, val totalBytes: Long = 0, val failed: Boolean = false,
     val queued: Boolean = false, val paused: Boolean = false,
+    /** When the file finished downloading, in milliseconds; 0 until it has. */
+    val completedAtMs: Long = 0,
 )
 
 /** Persistent user requests share track files; a foreground service owns preparation and transfer. */
@@ -212,7 +214,8 @@ object DownloadCenter {
                 if (expected > 0) (download.bytesDownloaded * 100f / expected).coerceAtMost(99.9f) else 0f)
             found[track.id] = DownloadedTrack(track, complete,
                 percent, download.bytesDownloaded, expected,
-                download.state == Download.STATE_FAILED, paused = !NetworkMonitor.online.value)
+                download.state == Download.STATE_FAILED, paused = !NetworkMonitor.online.value,
+                completedAtMs = if (complete) download.updateTimeMs else 0)
         } } } catch (unreadable: IllegalStateException) {
             return
         } catch (unreadable: android.database.SQLException) {
@@ -354,6 +357,32 @@ object DownloadCenter {
         manager(context); records.clear(); preparation?.second?.cancel(); failed.clear(); failures.clear(); save(); manager?.removeAllDownloads(); publish()
     }
     fun sizeBytes(context: Context): Long = cache(context).cacheSpace
+
+    /** What a finished download's file is: its format as the file itself says, and its bitrate. */
+    data class FileInfo(val mimeType: String?, val bitrateBps: Int?)
+
+    fun fileInfo(context: Context, track: Music, bytes: Long): FileInfo {
+        val mime = runCatching {
+            val key = manager(context).downloadIndex.getDownload(track.id)?.request?.customCacheKey ?: track.id
+            val file = cache(context).getCachedSpans(key).firstOrNull { it.isCached && it.file != null }?.file
+            file?.inputStream()?.use { input -> ByteArray(12).also { input.read(it) } }?.let(::sniffMime)
+        }.getOrNull()
+        val bps = `in`.melo.data.fileBitrate(0, bytes, track.durationMs.toLong())
+        return FileInfo(mime, `in`.melo.data.plausibleBitrate(mime, bps))
+    }
+
+    private fun sniffMime(head: ByteArray): String? {
+        fun at(offset: Int, text: String) = text.indices.all { head[offset + it] == text[it].code.toByte() }
+        return when {
+            head[0] == 0x1A.toByte() && head[1] == 0x45.toByte() && head[2] == 0xDF.toByte() && head[3] == 0xA3.toByte() -> "audio/opus"
+            at(4, "ftyp") -> "audio/mp4a-latm"
+            at(0, "OggS") -> "audio/ogg"
+            at(0, "fLaC") -> "audio/flac"
+            at(0, "RIFF") -> "audio/wav"
+            at(0, "ID3") || (head[0] == 0xFF.toByte() && head[1].toInt() and 0xE0 == 0xE0) -> "audio/mpeg"
+            else -> null
+        }
+    }
     private const val SWEEP_DELAY_MS = 500L
 
     /** Where an add-on's file is kept: by add-on and track, apart from every YouTube Music file. */

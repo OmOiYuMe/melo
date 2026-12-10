@@ -45,9 +45,9 @@
     <string name="backup_exported">Backup exportado</string>
     <string name="backup_restored">Backup restaurado</string>
     <string name="backup_failed">Não foi possível processar este arquivo.</string>
-    <string name="backup_export_subtitle">Configurações, itens fixados, playlists multisserviço, histórico e equalizador. Nunca a conta do Spotify.</string>
+    <string name="backup_export_subtitle">Configurações, playlists com suas capas, curtidas, add-ons, histórico de reprodução e equalizador. Nunca uma conta.</string>
     <string name="backup_export_action">Exportar</string>
-    <string name="backup_import_subtitle">Substitui as configurações, os itens fixados e as playlists multisserviço atuais.</string>
+    <string name="backup_import_subtitle">Substitui as configurações, playlists, curtidas, add-ons e histórico atuais pelos do backup.</string>
     <string name="backup_import_action">Importar</string>
     <string name="settings_logout_title">Sair</string>
     <string name="settings_logout_subtitle">Apaga a credencial local e interrompe a reprodução. Os itens fixados permanecem neste dispositivo.</string>

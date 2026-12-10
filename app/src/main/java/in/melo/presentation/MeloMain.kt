@@ -200,7 +200,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     }
     var isSearchBarActive by remember { mutableStateOf(false) }
     val routesWithHiddenNavigationBar = remember {
-        setOf(Screen.Settings.route, Screen.Equalizer.route, Screen.SettingsCategory.route, Screen.PlaylistDetail.route, Screen.AlbumDetail.route,
+        setOf(Screen.Settings.route, Screen.Equalizer.route, Screen.SettingsCategory.route, Screen.AudioCache.route, Screen.DownloadedSongs.route, Screen.PlaylistDetail.route, Screen.AlbumDetail.route,
             Screen.ArtistDetail.route, Screen.PodcastDetail.route, Screen.Convert.route, Screen.GoogleSignIn.route, Screen.DiscordLogin.route)
     }
     val shouldHideNavigationBar by remember(currentRoute, isSearchBarActive) {

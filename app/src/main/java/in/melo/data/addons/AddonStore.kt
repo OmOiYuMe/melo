@@ -151,6 +151,14 @@ class AddonStore private constructor(context: Context) {
         preferences.edit { putString(KEY, AddonClient.JSON.encodeToString(SERIALIZER, _addons.value)) }
     }
 
+    /** The add-ons as a backup holds them, in order of preference. */
+    fun exportJson(): String = AddonClient.JSON.encodeToString(SERIALIZER, _addons.value)
+
+    /** The add-ons of a backup's [exportJson], or null when it does not read. */
+    fun decodeExport(raw: String): List<AddonConfig>? = runCatching { AddonClient.JSON.decodeFromString(SERIALIZER, raw) }.getOrNull()
+
+    fun replaceAll(list: List<AddonConfig>) = save { list }
+
     private fun load(): List<AddonConfig> =
         preferences.getString(KEY, null)
             ?.let { runCatching { AddonClient.JSON.decodeFromString(SERIALIZER, it) }.getOrNull() }

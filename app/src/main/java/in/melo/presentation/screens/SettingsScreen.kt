@@ -341,7 +341,6 @@ fun SettingsCategoryScreen(model: MeloModel, navController: NavHostController, c
         "playback" -> PlaybackSettings(model, navController)
         "behavior" -> BehaviorSettings(model, navController)
         "storage" -> StorageSettings(model, navController)
-        "audio_cache" -> AudioCacheScreen(model, navController)
         "data", "backup", "privacy" -> DataSettings(model, navController)
         "account" -> AccountSettings(model, navController)
         "home" -> HomeSettings(model, navController)
@@ -790,6 +789,7 @@ private fun StorageSettings(model: MeloModel, navController: NavHostController) 
                 primaryActionLabel = stringResource(R.string.common_clear),
                 onPrimaryAction = { confirmClearDownloads = true },
                 enabled = downloads.isNotEmpty(),
+                onClick = { navController.navigateSafely(Screen.DownloadedSongs.route) },
             )
             val rungs = `in`.melo.data.AudioQuality.DownloadRungs.associate { rung ->
                 rung.key to stringResource(
@@ -823,7 +823,7 @@ private fun StorageSettings(model: MeloModel, navController: NavHostController) 
                 title = stringResource(R.string.audio_cache_title),
                 subtitle = stringResource(R.string.audio_cache_usage, formatSize(audioBytes), formatSize(settings.audioCacheLimitMb * 1024L * 1024L)),
                 leadingIcon = { Icon(MeloIcons.LibraryMusic, null, tint = MaterialTheme.colorScheme.secondary) },
-                onClick = { navController.navigateSafely(Screen.SettingsCategory.createRoute("audio_cache")) },
+                onClick = { navController.navigateSafely(Screen.AudioCache.route) },
                 trailingIcon = { SettingsChevron() },
             )
             ActionSettingsItem(

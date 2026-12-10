@@ -38,13 +38,6 @@
     <string name="together_tap_hint">Encoste a parte de trás de outro celular neste. A sala abre no Melo, ou a página de convite no navegador.</string>
     <string name="together_nfc_off">Ative o NFC nas configurações do celular para compartilhar por toque.</string>
     <string name="together_nfc_no_hce">Este celular não pode funcionar como etiqueta NFC. Compartilhe o link.</string>
-    <string name="together_write_tag">Gravar em uma etiqueta NFC</string>
-    <string name="together_tag_waiting">Gravando em uma etiqueta NFC…</string>
-    <string name="together_tag_hint">Encoste uma etiqueta NFC em branco na parte de trás do celular.</string>
-    <string name="together_tag_written">Pronto. Quem tocar nesta etiqueta entra na sala.</string>
-    <string name="together_tag_read_only">Esta etiqueta está bloqueada e não pode ser gravada.</string>
-    <string name="together_tag_too_small">Esta etiqueta é pequena demais para o link da sala.</string>
-    <string name="together_tag_failed">Não foi possível gravar a etiqueta. Segure-a parada e tente de novo.</string>
     <string name="together_done">Pronto</string>
     <string name="together_now_playing">Tocando agora</string>
     <string name="together_paused">Pausado</string>

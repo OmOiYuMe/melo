@@ -109,6 +109,8 @@ fun AppNavigation(
             val browseId = URLDecoder.decode(entry.arguments?.getString("browseId").orEmpty(), "UTF-8")
             `in`.melo.presentation.screens.PodcastDetailScreen(model, navController, browseId)
         }
+        composable(Screen.AudioCache.route) { `in`.melo.presentation.screens.AudioCacheScreen(model, navController) }
+        composable(Screen.DownloadedSongs.route) { `in`.melo.presentation.screens.DownloadedSongsScreen(model, navController) }
         composable(
             Screen.SettingsCategory.route,
             arguments = listOf(navArgument("categoryId") { type = NavType.StringType }),

@@ -38,13 +38,6 @@
     <string name="together_tap_hint">Halte die Rückseite eines anderen Handys an dieses. Der Raum öffnet sich in Melo oder die Einladungsseite im Browser.</string>
     <string name="together_nfc_off">Schalte NFC in den Einstellungen ein, um per Berührung zu teilen.</string>
     <string name="together_nfc_no_hce">Dieses Handy kann nicht als NFC-Tag dienen. Teile stattdessen den Link.</string>
-    <string name="together_write_tag">Auf einen NFC-Tag schreiben</string>
-    <string name="together_tag_waiting">Schreibe auf einen NFC-Tag …</string>
-    <string name="together_tag_hint">Halte einen leeren NFC-Tag an die Rückseite deines Handys.</string>
-    <string name="together_tag_written">Fertig. Wer diesen Tag berührt, tritt dem Raum bei.</string>
-    <string name="together_tag_read_only">Dieser Tag ist gesperrt und kann nicht beschrieben werden.</string>
-    <string name="together_tag_too_small">Dieser Tag ist zu klein für den Raumlink.</string>
-    <string name="together_tag_failed">Der Tag konnte nicht beschrieben werden. Halte ihn ruhig und versuche es erneut.</string>
     <string name="together_done">Fertig</string>
     <string name="together_now_playing">Läuft gerade</string>
     <string name="together_paused">Pausiert</string>

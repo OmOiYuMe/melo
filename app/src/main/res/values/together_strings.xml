@@ -38,13 +38,6 @@
     <string name="together_tap_hint">Hold the back of another phone to this one. It opens the room in Melo, or the invite page in its browser.</string>
     <string name="together_nfc_off">Turn on NFC in your phone’s settings to share by tap.</string>
     <string name="together_nfc_no_hce">This phone can’t act as an NFC tag. Share the link instead.</string>
-    <string name="together_write_tag">Write to an NFC tag</string>
-    <string name="together_tag_waiting">Writing to an NFC tag…</string>
-    <string name="together_tag_hint">Hold a blank NFC tag to the back of your phone.</string>
-    <string name="together_tag_written">Done. Anyone who taps this tag joins the room.</string>
-    <string name="together_tag_read_only">This tag is locked and can’t be written.</string>
-    <string name="together_tag_too_small">This tag is too small for the room link.</string>
-    <string name="together_tag_failed">Couldn’t write the tag. Hold it still and try again.</string>
     <string name="together_done">Done</string>
     <string name="together_now_playing">Now playing</string>
     <string name="together_paused">Paused</string>

@@ -725,7 +725,10 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     fun freeStorageBytes(): Long = context.noBackupFilesDir.usableSpace
 
     // Backup ------------------------------------------------------------------------------------
-    private val backups by lazy { BackupManager(context, model.pinnedStoreForBackup, model.localPlaylistStore) }
+    private val backups by lazy { BackupManager(
+        context, model.pinnedStoreForBackup, model.localPlaylistStore,
+        deviceLikes = BackupManager.DeviceLikes({ model.deviceLikesForBackup }, model::restoreDeviceLikes), history = model.listeningHistory,
+    ) }
     suspend fun exportBackup(): String = backups.export(searchHistory.value)
     suspend fun restoreBackup(content: String) {
         writeHistory(backups.restore(content))

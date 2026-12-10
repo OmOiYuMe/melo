@@ -33,6 +33,8 @@ sealed class Screen(val route: String) {
     object Convert : Screen("convert/{playlistId}/{target}") {
         fun createRoute(playlistId: String, target: String) = "convert/${URLEncoder.encode(playlistId, "UTF-8")}/$target"
     }
+    object AudioCache : Screen("settings_audio_cache")
+    object DownloadedSongs : Screen("settings_downloaded_songs")
     object SettingsCategory : Screen("settings_category/{categoryId}") {
         fun createRoute(categoryId: String) = "settings_category/$categoryId"
     }

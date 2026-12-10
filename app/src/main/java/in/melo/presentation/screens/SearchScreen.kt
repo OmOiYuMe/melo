@@ -127,7 +127,7 @@ fun SearchScreen(
     val showSources = appSettings.showSearchSources
     val searchSources = remember(discovery.spotifyEnabled, discovery.addonsEnabled) {
         SearchSource.entries.filter {
-            (it != SearchSource.Spotify || discovery.spotifyEnabled) && (it != SearchSource.Addons || discovery.addonsEnabled)
+            it != SearchSource.Local && (it != SearchSource.Spotify || discovery.spotifyEnabled) && (it != SearchSource.Addons || discovery.addonsEnabled)
         }
     }
     val activeSourceIndex = searchSources.indexOf(discovery.activeSource).coerceAtLeast(0)
@@ -137,7 +137,11 @@ fun SearchScreen(
         val kind = filter.kind()
         discovery.results.filter { kind == null || it.kind == kind }
     }
-    val listState = rememberLazyListState()
+    // A new search, another source or another filter starts from the top. A list follows its first
+    // visible row by key, so a state that is kept would carry the view to wherever that row landed.
+    val listState = androidx.compose.runtime.saveable.rememberSaveable(
+        discovery.query, discovery.activeSource, filter, saver = androidx.compose.foundation.lazy.LazyListState.Saver,
+    ) { androidx.compose.foundation.lazy.LazyListState() }
     LaunchedEffect(Unit) {
         SearchFocus.requests.collect {
             SearchFocus.consume()
@@ -289,7 +293,9 @@ fun SearchScreen(
                             ) {
                                 // "All": one list, most relevant first, kinds and sources mixed, as Spotify's own search.
                                 // A kind filter: that kind only, in the same order.
-                                items(results, key = { "${it.kind}-${it.id}" }, contentType = { it.kind }) { item ->
+                                // No keys: results of a search arrive from several sources and re-rank, and a list that is
+                                // at the top must stay there when they do, not follow the row it was showing.
+                                items(results, contentType = { it.kind }) { item ->
                                     when (item.kind) {
                                         MusicKind.Track -> {
                                             val song = item.toSong(item.id in saved)

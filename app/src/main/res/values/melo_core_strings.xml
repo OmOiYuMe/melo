@@ -45,9 +45,9 @@
     <string name="backup_exported">Backup exported</string>
     <string name="backup_restored">Backup restored</string>
     <string name="backup_failed">This file could not be processed.</string>
-    <string name="backup_export_subtitle">Settings, pins, multi-service playlists, history and equalizer. Never the Spotify account.</string>
+    <string name="backup_export_subtitle">Settings, playlists and their covers, likes, add-ons, listening history and equalizer. Never an account.</string>
     <string name="backup_export_action">Export</string>
-    <string name="backup_import_subtitle">Replaces the current settings, pins and multi-service playlists.</string>
+    <string name="backup_import_subtitle">Replaces the current settings, playlists, likes, add-ons and history with the backup\'s.</string>
     <string name="backup_import_action">Import</string>
     <string name="settings_logout_title">Sign out</string>
     <string name="settings_logout_subtitle">Erases the local credential and stops playback. Pins stay on this device.</string>

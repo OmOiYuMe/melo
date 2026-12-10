@@ -377,7 +377,6 @@ private fun RoomPage(model: MeloModel, room: Together.State) {
     val code = room.code.orEmpty()
     val webLink = TogetherInvite.webUrl(code, server)
     var sharingByTap by remember { mutableStateOf(false) }
-    var writingTag by remember { mutableStateOf(false) }
     var confirmEnd by remember { mutableStateOf(false) }
     var showQr by remember { mutableStateOf(false) }
     var choosingHeir by remember { mutableStateOf(false) }
@@ -395,7 +394,7 @@ private fun RoomPage(model: MeloModel, room: Together.State) {
         }
     }
 
-    // Bring people in: a link anywhere, a tap in the room, a sticker on the fridge.
+    // Bring people in: a link anywhere, a tap in the room, a code on a camera.
     Row(horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space2)) {
         ActionPill(MeloIcons.Share, stringResource(R.string.together_share_link), Modifier.weight(1f)) {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -404,7 +403,7 @@ private fun RoomPage(model: MeloModel, room: Together.State) {
         }
         if (TogetherNfc.available(context)) {
             ActionPill(null, stringResource(R.string.together_tap_to_share), Modifier.weight(1f), selected = sharingByTap) {
-                sharingByTap = !sharingByTap; writingTag = false
+                sharingByTap = !sharingByTap
             }
         }
     }
@@ -416,14 +415,6 @@ private fun RoomPage(model: MeloModel, room: Together.State) {
         modifier = Modifier.clip(MeloLayout.PillShape).clickable { showQr = !showQr }.padding(MeloLayout.Space2),
     )
     if (showQr) QrCode(webLink)
-    if (TogetherNfc.available(context)) {
-        Text(
-            stringResource(if (writingTag) R.string.together_tag_waiting else R.string.together_write_tag),
-            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clip(MeloLayout.PillShape).clickable { writingTag = !writingTag; sharingByTap = false }.padding(MeloLayout.Space2),
-        )
-        if (writingTag) WriteTag(webLink) { writingTag = false }
-    }
 
     room.playback.track?.let { track ->
         Section(stringResource(if (room.playback.isPlaying) R.string.together_now_playing else R.string.together_paused)) {
@@ -591,27 +582,6 @@ private fun TapToShare(link: String, onDone: () -> Unit) {
             !nfcOn -> R.string.together_nfc_off
             !TogetherNfc.canEmulate(activity) -> R.string.together_nfc_no_hce
             else -> R.string.together_tap_hint
-        }),
-        action = stringResource(R.string.together_done), onAction = onDone,
-    )
-}
-
-@Composable
-private fun WriteTag(link: String, onDone: () -> Unit) {
-    val activity = LocalContext.current.findActivity() ?: return
-    var result by remember { mutableStateOf<TogetherNfc.WriteResult?>(null) }
-    DisposableEffect(link) {
-        TogetherNfc.listen(activity) { tag -> result = TogetherNfc.write(tag, link) }
-        onDispose { TogetherNfc.stopListening(activity) }
-    }
-    Hint(
-        icon = R.drawable.rounded_nfc_24,
-        text = stringResource(when (result) {
-            null -> if (TogetherNfc.enabled(activity)) R.string.together_tag_hint else R.string.together_nfc_off
-            TogetherNfc.WriteResult.WRITTEN -> R.string.together_tag_written
-            TogetherNfc.WriteResult.READ_ONLY -> R.string.together_tag_read_only
-            TogetherNfc.WriteResult.TOO_SMALL -> R.string.together_tag_too_small
-            else -> R.string.together_tag_failed
         }),
         action = stringResource(R.string.together_done), onAction = onDone,
     )

@@ -86,6 +86,16 @@ object AudiobookProgress {
             .putString(KEY, encode(mutableBookmarks.value)).apply()
     }
 
+    /** The places kept in each book, as a backup holds them. */
+    fun exportJson(context: Context): String = encode(bookmarks(context).value)
+
+    /** Makes the books of a backup's [exportJson] the places kept. */
+    fun restore(context: Context, bookmarks: List<AudiobookBookmark>) {
+        load(context)
+        mutableBookmarks.value = bookmarks.take(MAX_BOOKS)
+        write(context)
+    }
+
     internal fun encode(bookmarks: List<AudiobookBookmark>): String = org.json.JSONArray().apply {
         bookmarks.forEach { mark ->
             put(JSONObject()

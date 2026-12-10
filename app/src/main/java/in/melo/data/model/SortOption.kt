@@ -140,6 +140,62 @@ sealed class SortOption(
         methodKey = "recently_played",
     )
 
+    // Downloaded Song Sort Options
+    object DownloadedNewest : SortOption(
+        storageKey = "downloaded_newest",
+        displayName = "Newest Downloads",
+        displayNameRes = R.string.sort_display_downloaded_newest,
+        methodLabel = "Date Downloaded",
+        methodLabelRes = R.string.sort_method_downloaded,
+        methodKey = "downloaded_date",
+        direction = SortDirection.Descending
+    )
+    object DownloadedOldest : SortOption(
+        storageKey = "downloaded_oldest",
+        displayName = "Oldest Downloads",
+        displayNameRes = R.string.sort_display_downloaded_oldest,
+        methodLabel = "Date Downloaded",
+        methodLabelRes = R.string.sort_method_downloaded,
+        methodKey = "downloaded_date",
+        direction = SortDirection.Ascending
+    )
+    object DownloadedLargest : SortOption(
+        storageKey = "downloaded_largest",
+        displayName = "Largest First",
+        displayNameRes = R.string.sort_display_downloaded_largest,
+        methodLabel = "Size",
+        methodLabelRes = R.string.sort_method_size,
+        methodKey = "downloaded_size",
+        direction = SortDirection.Descending
+    )
+    object DownloadedSmallest : SortOption(
+        storageKey = "downloaded_smallest",
+        displayName = "Smallest First",
+        displayNameRes = R.string.sort_display_downloaded_smallest,
+        methodLabel = "Size",
+        methodLabelRes = R.string.sort_method_size,
+        methodKey = "downloaded_size",
+        direction = SortDirection.Ascending
+    )
+    object DownloadedBestQuality : SortOption(
+        storageKey = "downloaded_quality_best",
+        displayName = "Best Quality First",
+        displayNameRes = R.string.sort_display_downloaded_best_quality,
+        methodLabel = "Quality",
+        methodLabelRes = R.string.sort_method_quality,
+        methodKey = "downloaded_quality",
+        direction = SortDirection.Descending
+    )
+    object DownloadedLowestQuality : SortOption(
+        storageKey = "downloaded_quality_lowest",
+        displayName = "Lowest Quality First",
+        displayNameRes = R.string.sort_display_downloaded_lowest_quality,
+        methodLabel = "Quality",
+        methodLabelRes = R.string.sort_method_quality,
+        methodKey = "downloaded_quality",
+        direction = SortDirection.Ascending
+    )
+
     // Album Sort Options
     object AlbumTitleAZ : SortOption(
         storageKey = "album_title_az",
@@ -468,6 +524,19 @@ sealed class SortOption(
             )
         }
 
+        val DOWNLOADED: List<SortOption> by lazy {
+            listOf(
+                DownloadedNewest,
+                DownloadedOldest,
+                SongTitleAZ,
+                SongTitleZA,
+                DownloadedLargest,
+                DownloadedSmallest,
+                DownloadedBestQuality,
+                DownloadedLowestQuality
+            )
+        }
+
         val ALBUMS: List<SortOption> by lazy {
             listOf(
                 AlbumTitleAZ,
@@ -525,7 +594,7 @@ sealed class SortOption(
         }
 
         private val ALL: List<SortOption> by lazy {
-            SONGS + ALBUMS + ARTISTS + PLAYLISTS + FOLDERS + LIKED + listOf(MostPlayed, RecentlyPlayed)
+            SONGS + ALBUMS + ARTISTS + PLAYLISTS + FOLDERS + LIKED + DOWNLOADED + listOf(MostPlayed, RecentlyPlayed)
         }
 
         private val defaultOptionByMethodKey: Map<String, SortOption> by lazy {

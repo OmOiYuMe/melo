@@ -18,7 +18,6 @@ import android.nfc.Tag
 import android.nfc.cardemulation.CardEmulation
 import android.nfc.cardemulation.HostApduService
 import android.nfc.tech.Ndef
-import android.nfc.tech.NdefFormatable
 import android.os.Bundle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,8 +32,6 @@ import kotlinx.coroutines.flow.asStateFlow
  * Melo installed it opens the room (the invite intent filter), without it the server's invite page
  * opens in the browser. Outside that sheet the service answers nothing, so Melo never stands in for
  * a tag nobody asked for.
- *
- * The same link can be written to a sticker ([write]) for a room that should always be one tap away.
  */
 object TogetherNfc {
 
@@ -89,34 +86,6 @@ object TogetherNfc {
                 runCatching { ndef.close() }
             }
         }.getOrNull()
-    }
-
-    enum class WriteResult { WRITTEN, READ_ONLY, TOO_SMALL, UNSUPPORTED, FAILED }
-
-    /** Writes [url] to a sticker, formatting a blank one first. */
-    fun write(tag: Tag, url: String): WriteResult {
-        val message = message(url)
-        Ndef.get(tag)?.let { ndef ->
-            return runCatching {
-                ndef.connect()
-                try {
-                    when {
-                        !ndef.isWritable -> WriteResult.READ_ONLY
-                        ndef.maxSize < message.byteArrayLength -> WriteResult.TOO_SMALL
-                        else -> { ndef.writeNdefMessage(message); WriteResult.WRITTEN }
-                    }
-                } finally {
-                    runCatching { ndef.close() }
-                }
-            }.getOrDefault(WriteResult.FAILED)
-        }
-        NdefFormatable.get(tag)?.let { blank ->
-            return runCatching {
-                blank.connect()
-                try { blank.format(message); WriteResult.WRITTEN } finally { runCatching { blank.close() } }
-            }.getOrDefault(WriteResult.FAILED)
-        }
-        return WriteResult.UNSUPPORTED
     }
 }
 

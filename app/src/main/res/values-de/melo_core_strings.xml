@@ -45,9 +45,9 @@
     <string name="backup_exported">Sicherung exportiert</string>
     <string name="backup_restored">Sicherung wiederhergestellt</string>
     <string name="backup_failed">Diese Datei konnte nicht verarbeitet werden.</string>
-    <string name="backup_export_subtitle">Einstellungen, Pins, dienstübergreifende Playlists, Verlauf und Equalizer. Niemals das Spotify-Konto.</string>
+    <string name="backup_export_subtitle">Einstellungen, Playlists mit Covern, Likes, Add-ons, Hörverlauf und Equalizer. Niemals ein Konto.</string>
     <string name="backup_export_action">Exportieren</string>
-    <string name="backup_import_subtitle">Ersetzt aktuelle Einstellungen, Pins und dienstübergreifende Playlists.</string>
+    <string name="backup_import_subtitle">Ersetzt aktuelle Einstellungen, Playlists, Likes, Add-ons und Verlauf durch die der Sicherung.</string>
     <string name="backup_import_action">Importieren</string>
     <string name="settings_logout_title">Abmelden</string>
     <string name="settings_logout_subtitle">Löscht die lokalen Anmeldedaten und stoppt die Wiedergabe. Pins bleiben auf diesem Gerät.</string>

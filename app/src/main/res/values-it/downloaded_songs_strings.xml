@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloaded_songs_title">Brani scaricati</string>
+    <string name="downloaded_songs_sort">Ordina i download</string>
+    <string name="sort_display_downloaded_newest">Scaricati di recente</string>
+    <string name="sort_display_downloaded_oldest">Scaricati da più tempo</string>
+    <string name="sort_display_downloaded_largest">Più grandi prima</string>
+    <string name="sort_display_downloaded_smallest">Più piccoli prima</string>
+    <string name="sort_display_downloaded_best_quality">Qualità migliore prima</string>
+    <string name="sort_display_downloaded_lowest_quality">Qualità più bassa prima</string>
+    <string name="sort_method_downloaded">Data di download</string>
+    <string name="sort_method_size">Dimensione</string>
+    <string name="sort_method_quality">Qualità</string>
+</resources>

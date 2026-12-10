@@ -38,13 +38,6 @@
     <string name="together_tap_hint">Approchez le dos d’un autre téléphone de celui-ci. Le salon s’ouvre dans Melo, ou la page d’invitation dans son navigateur.</string>
     <string name="together_nfc_off">Activez le NFC dans les réglages du téléphone pour partager par contact.</string>
     <string name="together_nfc_no_hce">Ce téléphone ne peut pas servir de tag NFC. Partagez plutôt le lien.</string>
-    <string name="together_write_tag">Écrire sur un tag NFC</string>
-    <string name="together_tag_waiting">Écriture sur un tag NFC…</string>
-    <string name="together_tag_hint">Approchez un tag NFC vierge du dos de votre téléphone.</string>
-    <string name="together_tag_written">C’est fait. Toute personne qui touche ce tag rejoint le salon.</string>
-    <string name="together_tag_read_only">Ce tag est verrouillé et ne peut pas être écrit.</string>
-    <string name="together_tag_too_small">Ce tag est trop petit pour le lien du salon.</string>
-    <string name="together_tag_failed">Impossible d’écrire le tag. Tenez-le immobile et réessayez.</string>
     <string name="together_done">OK</string>
     <string name="together_now_playing">En cours de lecture</string>
     <string name="together_paused">En pause</string>

@@ -55,6 +55,24 @@ class ListeningHistoryStore(context: Context) {
         if (++lines > LIMIT + COMPACT_SLACK) compact()
     }
 
+    /** The history as a backup holds it, newest first. Call it off the main thread. */
+    fun exportJson(): JSONArray {
+        load()
+        return JSONArray().apply { mutable.value.forEach { put(JSONObject(encodeEntry(it))) } }
+    }
+
+    /** The entries of a backup's [exportJson], newest first; lines that do not read are left out. */
+    fun decodeExport(array: JSONArray): List<HistoryEntry> =
+        (0 until array.length()).mapNotNull { array.optJSONObject(it)?.toString()?.let(::decodeEntry) }.take(LIMIT)
+
+    /** Makes [entries] (newest first) the whole history, on screen and on disk. */
+    @Synchronized fun replaceAll(entries: List<HistoryEntry>) {
+        loaded = true
+        mutable.value = entries.take(LIMIT)
+        lines = 0
+        if (mutable.value.isEmpty()) { file.delete(); legacy.delete() } else compact()
+    }
+
     @Synchronized fun clear() {
         loaded = true; lines = 0
         mutable.value = emptyList()

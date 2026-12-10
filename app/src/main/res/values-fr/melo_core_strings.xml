@@ -45,9 +45,9 @@
     <string name="backup_exported">Sauvegarde exportée</string>
     <string name="backup_restored">Sauvegarde restaurée</string>
     <string name="backup_failed">Ce fichier n’a pas pu être traité.</string>
-    <string name="backup_export_subtitle">Réglages, épingles, playlists multiservices, historique et égaliseur. Jamais le compte Spotify.</string>
+    <string name="backup_export_subtitle">Réglages, playlists et leurs pochettes, mentions J\'aime, add-ons, historique d\'écoute et égaliseur. Jamais un compte.</string>
     <string name="backup_export_action">Exporter</string>
-    <string name="backup_import_subtitle">Remplace les réglages, épingles et playlists multiservices actuels.</string>
+    <string name="backup_import_subtitle">Remplace les réglages, playlists, mentions J\'aime, add-ons et historique actuels par ceux de la sauvegarde.</string>
     <string name="backup_import_action">Importer</string>
     <string name="settings_logout_title">Se déconnecter</string>
     <string name="settings_logout_subtitle">Efface le justificatif local et arrête la lecture. Les épingles restent sur cet appareil.</string>

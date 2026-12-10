@@ -616,11 +616,13 @@ fun ActionSettingsItem(
     onPrimaryAction: () -> Unit,
     secondaryActionLabel: String? = null,
     onSecondaryAction: (() -> Unit)? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    /** Taps on the row itself, apart from its action buttons. */
+    onClick: (() -> Unit)? = null,
 ) {
     if (!settingsShown(title, subtitle, primaryActionLabel, secondaryActionLabel)) return
     val twoActions = secondaryActionLabel != null && onSecondaryAction != null
-    MeloCard(modifier = Modifier.fillMaxWidth()) {
+    MeloCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Column {
             SettingsRow(title = title, subtitle = subtitle, leadingIcon = icon) {
                 if (!twoActions) {

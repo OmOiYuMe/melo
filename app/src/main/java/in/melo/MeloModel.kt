@@ -934,6 +934,18 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** The YouTube Music tracks liked and the artists followed on this device, as a backup holds them. */
+    val deviceLikesForBackup: Pair<List<Music>, List<Music>> get() = youTubeLikes.value to youTubeArtists.value
+
+    /** Makes a backup's liked tracks and followed artists the ones on this device. */
+    fun restoreDeviceLikes(likes: List<Music>, artists: List<Music>) {
+        youTubeLikes.value = likes
+        youTubeArtists.value = artists
+        preferences.edit { putString(KEY_YOUTUBE_LIKES, encodePins(likes)); putString(KEY_YOUTUBE_ARTISTS, encodePins(artists)) }
+        val current = mutableLibrary.value
+        if (current.content != null) installLibrary(current.content, current.loading)
+    }
+
     private fun toggleYouTubeLike(item: Music) {
         val liked = youTubeLikes.value.none { it.id == item.id }
         val next = if (liked) listOf(if (item.isLocalTrack) item else item.copy(mediaUri = null)) + youTubeLikes.value else youTubeLikes.value.filterNot { it.id == item.id }
@@ -2662,7 +2674,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
             var spotifyItems: List<Music>? = null
             var youTubeMixed: List<Music>? = null
             var youTubeSongs: List<Music>? = null
-            val device = if (choice == SearchSource.All) matchingDeviceFiles(query) else emptyList()
+            val device = emptyList<Music>()
             val failures = ArrayList<Throwable>()
             var pending = (if (spotify != null) 1 else 0) + (if (withYouTube) 2 else 0)
             fun publish() {

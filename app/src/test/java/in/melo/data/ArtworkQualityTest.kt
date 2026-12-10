@@ -49,4 +49,33 @@ class ArtworkQualityTest {
         val still = "https://i.ytimg.com/vi/xyz/hqdefault.jpg"
         assertEquals(still, highestArtwork(still))
     }
+
+    @Test fun thumbnailsAreFetchedSmall() {
+        assertEquals(
+            "https://lh3.googleusercontent.com/abc=w320-h320-l90-rj",
+            artworkForDisplay("https://lh3.googleusercontent.com/abc=w120-h120-l90-rj", 130),
+        )
+        assertEquals(
+            "https://lh3.googleusercontent.com/abc=w320-h320-l90-rj",
+            artworkForDisplay("https://lh3.googleusercontent.com/abc=w1200-h1200-l90-rj", 130),
+        )
+        assertEquals(
+            "https://i.scdn.co/image/ab67616d00001e02" + "0".repeat(24),
+            artworkForDisplay("https://i.scdn.co/image/ab67616d0000b273" + "0".repeat(24), 130),
+        )
+        assertEquals(
+            "https://i.scdn.co/image/ab6761610000f178" + "0".repeat(24),
+            artworkForDisplay("https://i.scdn.co/image/ab6761610000e5eb" + "0".repeat(24), 300),
+        )
+        assertEquals(
+            "https://c.saavncdn.com/123/Song-2020-150x150.jpg",
+            artworkForDisplay("https://c.saavncdn.com/123/Song-2020-500x500.jpg", 130),
+        )
+    }
+
+    @Test fun largerOrUnknownSizesStaySharp() {
+        val small = "https://lh3.googleusercontent.com/abc=w120-h120-l90-rj"
+        assertEquals("https://lh3.googleusercontent.com/abc=w1200-h1200-l90-rj", artworkForDisplay(small, 301))
+        assertEquals("https://lh3.googleusercontent.com/abc=w1200-h1200-l90-rj", artworkForDisplay(small, null))
+    }
 }

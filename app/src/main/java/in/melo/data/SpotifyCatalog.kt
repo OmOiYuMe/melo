@@ -690,6 +690,15 @@ internal fun largestSpotifyImage(url: String?): String? {
     return if (size in smaller) "https://i.scdn.co/image/$family$largest$hash" else url
 }
 
+/** The 300 px album cover (320 px for an artist) of a Spotify image of any size; null for any other address. */
+internal fun listSpotifyImage(url: String): String? {
+    val match = Regex("^https://i\\.scdn\\.co/image/([0-9a-f]{8})([0-9a-f]{8})([0-9a-f]{24})$").matchEntire(url) ?: return null
+    val (family, size, hash) = match.destructured
+    val (largest, smaller) = LARGEST_IMAGE[family] ?: return null
+    val listSize = if (family == "ab67616d") "00001e02" else "0000f178"
+    return if (size == largest || size in smaller) "https://i.scdn.co/image/$family$listSize$hash" else null
+}
+
 internal fun spotifyArtwork(value: String?): String? = largestSpotifyImage(rawSpotifyArtwork(value))
 
 private fun rawSpotifyArtwork(value: String?): String? {

@@ -38,13 +38,6 @@
     <string name="together_tap_hint">Avvicina il retro di un altro telefono a questo. Si apre la stanza in Melo, o la pagina di invito nel browser.</string>
     <string name="together_nfc_off">Attiva l’NFC nelle impostazioni del telefono per condividere al tocco.</string>
     <string name="together_nfc_no_hce">Questo telefono non può fare da tag NFC. Condividi il link.</string>
-    <string name="together_write_tag">Scrivi su un tag NFC</string>
-    <string name="together_tag_waiting">Scrittura su un tag NFC…</string>
-    <string name="together_tag_hint">Avvicina un tag NFC vuoto al retro del telefono.</string>
-    <string name="together_tag_written">Fatto. Chi tocca questo tag entra nella stanza.</string>
-    <string name="together_tag_read_only">Questo tag è bloccato e non si può scrivere.</string>
-    <string name="together_tag_too_small">Questo tag è troppo piccolo per il link della stanza.</string>
-    <string name="together_tag_failed">Impossibile scrivere il tag. Tienilo fermo e riprova.</string>
     <string name="together_done">Fine</string>
     <string name="together_now_playing">In riproduzione</string>
     <string name="together_paused">In pausa</string>
