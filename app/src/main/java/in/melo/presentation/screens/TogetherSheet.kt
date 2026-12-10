@@ -84,6 +84,7 @@ import `in`.melo.together.RoomListing
 import `in`.melo.together.RoomPreview
 import `in`.melo.together.RoomTrack
 import `in`.melo.together.Together
+import `in`.melo.together.artwork
 import `in`.melo.together.TogetherInvite
 import `in`.melo.together.TogetherNfc
 import `in`.melo.ui.glass.MeloSwitch
@@ -730,7 +731,7 @@ private fun TrackRow(track: RoomTrack, onMoveUp: (() -> Unit)? = null, onRemove:
     ) {
         Box(Modifier.size(44.dp).clip(MeloLayout.ArtworkShape).background(MaterialTheme.colorScheme.controlFill), contentAlignment = Alignment.Center) {
             Icon(MeloIcons.MusicNote, null, tint = MaterialTheme.colorScheme.secondaryLabel)
-            if (track.thumbnailUrl != null) SmartImage(model = track.thumbnailUrl, contentDescription = null, modifier = Modifier.size(44.dp).clip(MeloLayout.ArtworkShape))
+            track.artwork?.let { SmartImage(model = it, contentDescription = null, modifier = Modifier.size(44.dp).clip(MeloLayout.ArtworkShape)) }
         }
         Column(Modifier.weight(1f)) {
             Text(track.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.label, maxLines = 1, overflow = TextOverflow.Ellipsis)

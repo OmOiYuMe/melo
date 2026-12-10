@@ -434,7 +434,7 @@ internal class TogetherSync(
 
         fun music(track: RoomTrack): Music = Music(
             id = track.videoId, title = track.title, subtitle = track.artist, kind = MusicKind.Track,
-            imageUrl = track.thumbnailUrl, durationMs = (track.durationMs ?: 0).toInt(), album = track.album,
+            imageUrl = track.artwork, durationMs = (track.durationMs ?: 0).toInt(), album = track.album,
         )
     }
 }

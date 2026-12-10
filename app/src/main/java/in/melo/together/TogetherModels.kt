@@ -36,6 +36,16 @@ data class RoomTrack(
     val addedBy: String? = null,
 )
 
+/**
+ * The song's picture: the one the room sent, else a YouTube Music track's own thumbnail, so a song
+ * that arrived without art (an older client, a track with none) still shows something.
+ */
+val RoomTrack.artwork: String?
+    get() = thumbnailUrl?.takeIf(String::isNotBlank)
+        ?: videoId.removePrefix(`in`.melo.data.youtube.YTM_TRACK_PREFIX)
+            .takeIf { videoId.startsWith(`in`.melo.data.youtube.YTM_TRACK_PREFIX) && it.isNotBlank() }
+            ?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+
 /** One device in the room, as every other device sees it. */
 @Serializable
 data class RoomMember(
