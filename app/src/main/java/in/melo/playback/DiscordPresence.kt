@@ -20,6 +20,7 @@ import `in`.melo.data.NetworkMonitor
 import `in`.melo.data.discord.DiscordAccountStore
 import `in`.melo.data.discord.DiscordRPC
 import `in`.melo.data.discord.DiscordTrack
+import `in`.melo.data.settings.MixSettings
 import `in`.melo.data.isLocalTrackId
 import `in`.melo.data.preferences.AppSettings
 import `in`.melo.data.preferences.SettingsStore
@@ -55,10 +56,14 @@ internal class DiscordPresence(
     private var updateJob: Job? = null
     /** Whether a presence is up, so a pause with none to clear opens no connection. */
     private var presenceUp = false
+    private var pushedSpeed = 1.0f
     private var networkListener: AutoCloseable? = null
+    /** Whether the player is playing now, readable from the IO threads that publish the card. */
+    @Volatile private var playingNow = false
 
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            playingNow = isPlaying
             if (isPlaying) push() else clear()
         }
 
@@ -75,13 +80,16 @@ internal class DiscordPresence(
             if (player.isPlaying) push()
         }
 
-        // The timestamps have the rate divided out, so a new rate invalidates them.
+        // The timestamps have the rate divided out, so a new rate invalidates them. AutoMix retunes
+        // the player through a blend, which is not a speed the listener chose: only the set speed counts.
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-            if (player.isPlaying) push()
+            val set = MixSettings.playbackSpeed.value
+            if (set != pushedSpeed && player.isPlaying) push()
         }
     }
 
     fun start() {
+        playingNow = player.isPlaying
         player.addListener(listener)
 
         // The account, the switch and offline mode decide whether there is a
@@ -156,13 +164,19 @@ internal class DiscordPresence(
         val positionMs = player.currentPosition.coerceAtLeast(0L)
         val durationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0 }
             ?: item.mediaMetadata.extras?.getInt("duration")?.toLong()?.takeIf { it > 0 } ?: 0L
-        val speed = player.playbackParameters.speed
+        val speed = MixSettings.playbackSpeed.value
+        pushedSpeed = speed
         val s = settings.settings.value
         val audioQuality = discordAudioQualityLine().takeIf { s.discordShowAudioQuality }
 
-        updateJob?.cancel()
+        val previous = updateJob
+        previous?.cancel()
         presenceUp = true
         updateJob = scope.launch(Dispatchers.IO) {
+            // After the one before it has stopped, or a late card could land over a newer one.
+            previous?.join()
+            // Paused while this waited: a card for a stopped track must not go up.
+            if (!playingNow) return@launch
             current.updateSong(
                 track = track,
                 currentPlaybackTimeMillis = positionMs,
@@ -178,6 +192,8 @@ internal class DiscordPresence(
                 activityName = s.discordActivityName,
                 audioQuality = audioQuality,
             ).onFailure { Log.w(TAG, "Discord presence failed: ${it.message}") }
+            // Paused while it was being sent: take it down again.
+            if (!playingNow) runCatching { current.close() }
         }
     }
 
@@ -186,8 +202,13 @@ internal class DiscordPresence(
         val current = rpc ?: return
         if (!presenceUp) return
         presenceUp = false
-        updateJob?.cancel()
-        updateJob = scope.launch(Dispatchers.IO) { runCatching { current.close() } }
+        val previous = updateJob
+        previous?.cancel()
+        updateJob = scope.launch(Dispatchers.IO) {
+            // Behind any card still being sent, so the clear is what Discord ends up with.
+            previous?.join()
+            runCatching { current.close() }
+        }
     }
 
     /** The playing stream's format: "Lossless · FLAC · 44.1 kHz", or "OPUS · 48.0 kHz" for a lossy one. */

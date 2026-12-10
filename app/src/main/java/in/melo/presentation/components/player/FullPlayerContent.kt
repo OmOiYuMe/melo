@@ -1442,6 +1442,7 @@ internal fun FullPlayerLandscapeContent(
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
             songMetadataSection()
+            lyricStripSection()
             playerProgressSection()
             controlsSection()
         }
