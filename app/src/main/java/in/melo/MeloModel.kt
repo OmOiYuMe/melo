@@ -845,6 +845,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         `in`.melo.playback.AutoBridge.toggleFavorite = { item -> toggleFavorite(item) }
         `in`.melo.playback.AutoBridge.shuffle = { player.shuffle() }
         `in`.melo.playback.AutoBridge.startRadio = { startRadioHere() }
+        `in`.melo.playback.AutoBridge.lyricsSource = { lyricsSource() }
         viewModelScope.launch {
             kotlinx.coroutines.flow.combine(savedIds, youTubeLikes, player.state.map { it.shuffle }.distinctUntilChanged()) { _, _, _ -> }
                 .collect { `in`.melo.playback.AutoBridge.changed() }
@@ -2997,6 +2998,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         `in`.melo.playback.AutoBridge.toggleFavorite = null
         `in`.melo.playback.AutoBridge.shuffle = null
         `in`.melo.playback.AutoBridge.startRadio = null
+        `in`.melo.playback.AutoBridge.lyricsSource = null
         spotifyPlaylists.close()
         if (uiHolder.isInitialized()) ui.cast.detach(this)
         player.close()

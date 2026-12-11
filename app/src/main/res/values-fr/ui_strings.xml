@@ -536,6 +536,8 @@
     <string name="settings_lyrics_translation_title">Traduire les paroles en</string>
     <string name="settings_auto_translate_lyrics_title">Traduire les paroles automatiquement</string>
     <string name="settings_auto_translate_lyrics_subtitle">Traduit les paroles de chaque titre dès leur affichage, sans passer par le menu</string>
+    <string name="settings_car_lyrics_title">Paroles dans Android Auto</string>
+    <string name="settings_car_lyrics_subtitle">Affiche la ligne chantée, avec sa traduction ou la ligne suivante, à la place du titre et de l’artiste</string>
     <string name="settings_lyrics_translation_app_language">Langue de l’application</string>
     <string name="settings_lyrics_translation_app_language_detail">Langue de l’application (%1$s)</string>
     <string name="settings_lyrics_translation_filter">Rechercher une langue</string>

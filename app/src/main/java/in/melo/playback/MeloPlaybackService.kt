@@ -87,6 +87,7 @@ class MeloPlaybackService : MediaLibraryService() {
     private fun spareLoudness() = if (activeFilter === transitionFilterA) loudnessB else loudnessA
     private var discord: DiscordPresence? = null
     private var scrobbling: Scrobbling? = null
+    private var carLyrics: CarLyrics? = null
     private var upgrader: LosslessUpgrader? = null
     private var together: `in`.melo.together.TogetherSync? = null
     // A failure in one of the service's side tasks (read-ahead, recovery, routing) is reported and
@@ -333,6 +334,10 @@ class MeloPlaybackService : MediaLibraryService() {
         seedLastQueueIfEmpty(this, player)
         val car = AutoLibrary(this, effectsScope)
         mediaSession = MediaLibrarySession.Builder(this, player, car).setSessionActivity(intent).build().also(car::attach)
+        carLyrics = CarLyrics(this, player, effectsScope).also { lyrics ->
+            car.onCarPresence = lyrics::setCarConnected
+            lyrics.start()
+        }
         // A Together room follows or publishes this player for as long as the service runs.
         `in`.melo.together.Together.init(this)
         together = `in`.melo.together.TogetherSync(this, effectsScope) { facade }.also { it.start() }
@@ -852,6 +857,7 @@ class MeloPlaybackService : MediaLibraryService() {
         recovery?.close(); recovery = null
         discord?.close(); discord = null
         scrobbling?.close(); scrobbling = null
+        carLyrics?.close(); carLyrics = null
         upgrader?.close(); upgrader = null
         together?.stop(); together = null
         effectsScope.cancel()

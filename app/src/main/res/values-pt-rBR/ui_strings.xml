@@ -536,6 +536,8 @@
     <string name="settings_lyrics_translation_title">Traduzir letras para</string>
     <string name="settings_auto_translate_lyrics_title">Traduzir letras automaticamente</string>
     <string name="settings_auto_translate_lyrics_subtitle">Traduz a letra de cada música ao aparecer, sem pedir pelo menu</string>
+    <string name="settings_car_lyrics_title">Letras no Android Auto</string>
+    <string name="settings_car_lyrics_subtitle">Mostra o verso cantado, com a tradução ou o próximo verso, no lugar da música e do artista</string>
     <string name="settings_lyrics_translation_app_language">Idioma do app</string>
     <string name="settings_lyrics_translation_app_language_detail">Idioma do app (%1$s)</string>
     <string name="settings_lyrics_translation_filter">Pesquisar idiomas</string>

@@ -65,6 +65,8 @@ object AutoBridge {
     @Volatile var toggleFavorite: ((Music) -> Unit)? = null
     @Volatile var shuffle: (() -> Unit)? = null
     @Volatile var startRadio: (() -> Unit)? = null
+    /** The signed-in Spotify account's lyrics, which the car's lyrics ask first as the lyrics screen does. */
+    @Volatile var lyricsSource: (() -> `in`.melo.data.SpotifyLyricsSource?)? = null
     private val mutableRevision = MutableStateFlow(0)
     /** Moves when a like or shuffle changes in the app, so the car's buttons show it. */
     val revision: StateFlow<Int> = mutableRevision.asStateFlow()
@@ -129,6 +131,19 @@ internal class AutoLibrary(private val context: Context, private val scope: Coro
             .setAvailableSessionCommands(commands)
             .setMediaButtonPreferences(buttons(session.player))
             .build()
+    }
+
+    /** Told whether a car shows Melo, as Android Auto and Android Automotive connect and leave. Main thread. */
+    var onCarPresence: ((Boolean) -> Unit)? = null
+    private val cars = mutableSetOf<MediaSession.ControllerInfo>()
+
+    override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
+        if ((session.isAutoCompanionController(controller) || session.isAutomotiveController(controller)) && cars.add(controller))
+            onCarPresence?.invoke(true)
+    }
+
+    override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+        if (cars.remove(controller)) onCarPresence?.invoke(cars.isNotEmpty())
     }
 
     override fun onCustomCommand(

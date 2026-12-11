@@ -536,6 +536,8 @@
     <string name="settings_lyrics_translation_title">Translate lyrics into</string>
     <string name="settings_auto_translate_lyrics_title">Translate lyrics automatically</string>
     <string name="settings_auto_translate_lyrics_subtitle">Translate each song\'s lyrics as they show, without asking from the menu</string>
+    <string name="settings_car_lyrics_title">Lyrics in Android Auto</string>
+    <string name="settings_car_lyrics_subtitle">Show the line being sung, with its translation or the next line, in place of the song and artist</string>
     <string name="settings_lyrics_translation_app_language">App language</string>
     <string name="settings_lyrics_translation_app_language_detail">App language (%1$s)</string>
     <string name="settings_lyrics_translation_filter">Search languages</string>

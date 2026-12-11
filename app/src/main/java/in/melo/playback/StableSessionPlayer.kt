@@ -112,6 +112,31 @@ internal class StableSessionPlayer(
         if (!released) invalidateState()
     }
 
+    /**
+     * Two lines shown in place of the playing track's title and artist: the lyric being sung, and
+     * its translation or the next line. Only the session's metadata changes; queue items, and what
+     * reads them (scrobbling, Discord, widgets), keep the track's own.
+     */
+    data class LyricOverlay(val mediaId: String, val line: String, val second: String)
+
+    /** Set by [CarLyrics] while a car shows Melo; null shows the track's own title. Main thread only. */
+    var lyricOverlay: LyricOverlay? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!released) invalidateState()
+        }
+
+    /** The playing track's metadata, with [lyricOverlay] on top while it belongs to that track. */
+    private fun shownMetadata(p: Player): MediaMetadata {
+        val overlay = lyricOverlay ?: return p.mediaMetadata
+        if (p.currentMediaItem?.mediaId != overlay.mediaId) return p.mediaMetadata
+        return p.mediaMetadata.buildUpon()
+            .setTitle(overlay.line).setDisplayTitle(overlay.line)
+            .setArtist(overlay.second).setSubtitle(overlay.second)
+            .build()
+    }
+
     override fun getState(): State {
         if (released) return State.Builder().build()
         val p = delegate
@@ -160,7 +185,7 @@ internal class StableSessionPlayer(
             .setPlaylist(
                 if (timeline.isEmpty) timeline else QueueOrderTimeline(timeline),
                 p.currentTracks,
-                p.mediaMetadata,
+                shownMetadata(p),
             )
             .setPlaylistMetadata(p.playlistMetadata)
             .setCurrentMediaItemIndex(p.currentMediaItemIndex)
